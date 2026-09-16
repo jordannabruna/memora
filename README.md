@@ -1,24 +1,68 @@
-# README
+# Memora
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Web app for storing and curating personal memories as photo albums. Full product context lives in [`docs/kickoff.md`](docs/kickoff.md) (in Portuguese).
 
-Things you may want to cover:
+## Requirements
 
-* Ruby version
+- Ruby, at the version pinned in [`.ruby-version`](.ruby-version)
+- PostgreSQL
+- **libvips >= 8.13** — Rails 8's Active Storage refuses to boot with older versions for safety reasons. Ubuntu 22.04 (jammy) only packages 8.12.1; if `vips --version` shows anything below 8.13, build it from source:
 
-* System dependencies
+  ```
+  curl -sSL -o vips.tar.xz https://github.com/libvips/libvips/releases/download/v8.18.6/vips-8.18.6.tar.xz
+  tar xf vips.tar.xz && cd vips-8.18.6
+  meson setup build --prefix="$HOME/.local"
+  ninja -C build && ninja -C build install
+  ```
 
-* Configuration
+  Then add to your `.bashrc`/`.zshrc`:
 
-* Database creation
+  ```
+  export LD_LIBRARY_PATH="$HOME/.local/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+  export PKG_CONFIG_PATH="$HOME/.local/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH"
+  ```
 
-* Database initialization
+## Initial setup
 
-* How to run the test suite
+```
+git clone git@github.com:jordannabruna/memora.git
+cd memora
+bin/setup
+```
 
-* Services (job queues, cache servers, search engines, etc.)
+`bin/setup` installs gems, creates and prepares the `memora_development` and `memora_test` databases, and clears old logs/tmp files. If your PostgreSQL role doesn't exist yet:
 
-* Deployment instructions
+```
+sudo -u postgres createuser -s $(whoami)
+```
 
-* ...
+## Running the app
+
+```
+bin/dev
+```
+
+Serves the app at [http://localhost:3000](http://localhost:3000).
+
+To test Solid Queue running inside Puma (production behavior on Render):
+
+```
+SOLID_QUEUE_IN_PUMA=1 bin/dev
+```
+
+## Running tests
+
+No test suite is configured yet — RSpec is set up in sc-24 (epic 15). This section will be updated once that lands.
+
+## Code quality
+
+```
+bin/rubocop        # style (rubocop-rails-omakase)
+bin/brakeman -q    # security static analysis
+bin/bundler-audit  # gems with known vulnerabilities
+```
+
+## Project docs
+
+- [`docs/kickoff.md`](docs/kickoff.md) — cross-cutting product decisions
+- [Shortcut](https://app.shortcut.com/memora) — epics, stories, and acceptance criteria
