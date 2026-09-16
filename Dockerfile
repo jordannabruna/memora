@@ -1,9 +1,12 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
+# This Dockerfile is designed for production, not development. Build and run by hand:
 # docker build -t memora .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name memora memora
+# docker run -d -p 80:80 -e SECRET_KEY_BASE=<generate with bin/rails secret> --env-file .env --name memora memora
+#
+# Configuration is entirely environment-variable based (see .env.example) — no Rails
+# credentials or master key are used in this project.
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
