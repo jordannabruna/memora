@@ -1,0 +1,354 @@
+# Memora — Kickoff do desenvolvimento
+
+> Documento de orientação para a implementação do Memora via Claude Code. Revisado em 16/09/2026.
+>
+> Fontes, em ordem de precedência quando houver conflito:
+> 1. Stories e epics no Shortcut (workspace `memora`) — o detalhe de cada entrega
+> 2. Este kickoff — decisões que atravessam o produto
+> 3. `docs/diagrama-classes.svg` — modelo de domínio vigente
+> 4. TCC *Memora: Software para Armazenamento e Gerenciamento de Memórias Pessoais* (Jordanna Bruna Gonçalves Ribeiro, IFG Câmpus Jataí, 2026) — especificação de origem, já com divergências conscientes registradas na §13
+>
+> Planejamento e andamento **não** ficam aqui: moram em `docs/sprints.md`, que é documento vivo.
+>
+> Conversa em português. Tudo que é código — classes, métodos, variáveis, tabelas, rotas, commits, comentários — em inglês.
+
+---
+
+## 1. Visão geral
+
+O Memora é um web app para guardar e curar memórias pessoais em forma de álbuns de fotos. Diferente do Google Fotos (armazenamento e recuperação) e de diários como Day One (texto), coloca a curadoria visual no centro: a pessoa cria uma memória com título, data, local e categoria, povoa o álbum com fotos e compõe a apresentação com grade, ajustes e adesivos.
+
+- **Origem:** TCC da Jordanna, IFG Câmpus Jataí
+- **Time:** Jordanna — única desenvolvedora e usuária de referência. Implementação via Claude Code
+- **Público:** cadastro aberto; não é ferramenta interna
+- **Prazo de trabalho:** 15/10/2026, com escopo completo (ver `docs/sprints.md`)
+- **Prazo final:** novembro de 2026
+
+## 2. Critério de sucesso
+
+Memora em produção no Render, usado pelo celular, com os cinco epics de produto entregues, testes cobrindo funcionalidades e caminhos de erro, e nenhum arquivo órfão cobrado no bucket.
+
+Cada epic tem um objetivo verificável escrito na mesma forma — "uma pessoa faz X, em produção, pelo celular". Epic sem esse teste passando em produção não está pronto.
+
+## 3. Documentos do projeto
+
+| Documento | Onde | Papel |
+|---|---|---|
+| Kickoff | `docs/kickoff.md` | Decisões transversais. Muda raramente |
+| Sprints | `docs/sprints.md` | Plano semanal, status, retrospectivas e registro de desvios. Atualizado a cada entrega |
+| Diagrama de classes | `docs/diagrama-classes.svg` | Modelo de domínio vigente |
+| `CLAUDE.md` | raiz | Resumo operacional para o Claude Code, derivado deste kickoff (sc-33) |
+| `CONTRIBUTING.md` | raiz | Fluxo de trabalho (sc-33) |
+| Shortcut | `app.shortcut.com/memora` | Epics, stories e critérios de aceite |
+
+Ao concluir uma story: atualizar o status no Shortcut **e** em `docs/sprints.md`. Se a story mudar de sprint, registrar no "Registro de desvios".
+
+Quando uma decisão deste kickoff mudar, o kickoff é editado — não se acumula exceção em story.
+
+## 4. Escopo
+
+O número do roadmap não é o id do Shortcut. Nas conversas e nos commits, usar sempre o id (`epic 65`, `sc-118`).
+
+| Roadmap | Epic | Objetivo | Stories |
+|---|---|---|---|
+| 0 | [15 — Setup do projeto](https://app.shortcut.com/memora/epic/15) | Esqueleto de commit a produção, sem regra de negócio | 14 |
+| 1 | [66 — Autenticação no Memora](https://app.shortcut.com/memora/epic/66) | Entrar com Google, conta criada no primeiro acesso, sair, rotas protegidas | 6 |
+| 2 | [65 — Guardar uma memória](https://app.shortcut.com/memora/epic/65) | Criar memória e adicionar fotos com direct upload | 7 |
+| 3 | [160 — Revisitar memórias](https://app.shortcut.com/memora/epic/160) | Timeline, categorias, busca, filtros, edição, favoritas, exclusão | 8 |
+| 4 | [219 — Curar o álbum](https://app.shortcut.com/memora/epic/219) | Grade, reordenação, ajustes de imagem, adesivos | 7 |
+| 5 | [264 — Dono dos próprios dados](https://app.shortcut.com/memora/epic/264) | Perfil, exportação e exclusão de conta com janela de arrependimento | 7 |
+
+**Ordem de execução:** 15 → 66 → 65 → 160 → 264 → 219. O epic 15 é pré-requisito de tudo. A curadoria vai por último por ser onde o tempo escapa; exportação e exclusão de conta vêm antes porque sustentam a premissa de preservação e a LGPD.
+
+### Epic 15 — Setup do projeto
+
+- sc-20 Gerar a aplicação Rails com Solid Queue, Cache e Cable
+- sc-21 Configuração por variáveis de ambiente com dotenv
+- sc-22 Tailwind com daisyUI e Hotwire
+- sc-23 ViewComponent e Lookbook
+- sc-24 RSpec estruturado na pirâmide de testes
+- sc-25 Linters e análise estática
+- sc-26 Conventional Commits com commitlint e Husky
+- sc-27 Dockerfile multi-stage de produção
+- sc-28 CI no GitHub Actions e proteção da branch
+- sc-29 Deploy no Render com health check
+- sc-30 Logs estruturados e Sentry
+- sc-31 Analytics com PostHog
+- sc-32 PWA instalável
+- sc-33 CLAUDE.md e CONTRIBUTING.md
+
+### Epic 66 — Autenticação no Memora
+
+- sc-67 Credenciais OAuth no Google Cloud Console
+- sc-75 Model `User` com identidade do Google
+- sc-81 Login com Google criando conta no primeiro acesso
+- sc-90 Logout e proteção de rotas autenticadas
+- sc-96 Tela de login mobile-first
+- sc-103 Caminhos de erro do OAuth e telemetria de autenticação
+
+### Epic 65 — Guardar uma memória
+
+- sc-111 Models `Memory` e `Album`
+- sc-118 Criar memória e ver a tela de detalhe
+- sc-127 Active Storage com S3 e direct upload
+- sc-134 Model `Media` e adicionar fotos ao álbum
+- sc-145 Progresso por arquivo e falha individual no upload
+- sc-152 Variants com libvips processadas em background
+- sc-159 Limpeza periódica de blobs `unattached`
+
+### Epic 160 — Revisitar memórias
+
+- sc-161 Timeline das memórias na home
+- sc-169 Carregamento incremental da timeline
+- sc-174 Editar memória e escolher a capa
+- sc-180 Excluir memória e foto individual
+- sc-186 Categorias do usuário
+- sc-193 Busca por título, descrição e local
+- sc-200 Filtro por categoria e período, combinável com a busca
+- sc-208 Favoritar memória e filtrar favoritas
+
+### Epic 219 — Curar o álbum
+
+- sc-220 Arranjos de grade pré-definidos
+- sc-226 Reordenar fotos por seleção e troca
+- sc-232 Ajuste de brilho, contraste e saturação do álbum
+- sc-238 Filtros nomeados como presets de ajuste
+- sc-243 Reprocessar derivadas quando o ajuste muda
+- sc-249 Model `Sticker` e catálogo de adesivos
+- sc-256 Colar e remover adesivos nas posições pré-definidas
+
+### Epic 264 — Dono dos próprios dados
+
+- sc-265 Tela de perfil
+- sc-271 Avatar do Google copiado para o storage
+- sc-276 Geração do pacote de exportação em background
+- sc-282 Índice do pacote em JSON e HTML
+- sc-287 Entrega por link temporário e expiração do pacote
+- sc-293 Exclusão de conta
+- sc-300 Janela de arrependimento na exclusão de conta
+
+## 5. Fora do escopo
+
+### Cortes conscientes
+
+Não são esquecimentos. Não implementar "de brinde", e registrar no texto do TCC.
+
+- **Canvas com posicionamento livre** — arrastar, redimensionar e girar no toque é o maior risco do prazo. A grade pré-definida com reordenação entrega álbum apresentável sem ele
+- **Adesivo arrastável** — adesivo vai em posições fixas; sem arraste, escala, rotação ou empilhamento
+- **Ajuste de imagem por foto** — os parâmetros são do álbum. Clarear só uma foto escura não é possível
+- **Exportação renderizada** — foto com filtro e adesivo embutidos. A exportação do MVP é zip com originais e índice
+- **Busca insensível a acento** — `ILIKE` puro; "ferias" não encontra "férias"
+- **Provedor de email** — o aviso de exportação pronta chega pela tela via Turbo
+
+### Trabalho futuro
+
+Vídeo. Mapa e coordenadas geográficas. Compartilhamento e colaboração. Hotwire Native. Tela de configurações (notificações, privacidade, aparência). Importação de outros serviços. Outros provedores de login. Offline de verdade.
+
+## 6. Modelo de domínio
+
+Fonte: `docs/diagrama-classes.svg`. Métodos do diagrama viram Ruby idiomático (`pending_deletion()` → `pending_deletion?`, `expired()` → `expired?`).
+
+### `User`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `name` | string | |
+| `email` | string | Exibição apenas; nunca é chave de identidade |
+| `google_uid` | string | Único, indexado. É a identidade |
+| `deletion_requested_at` | datetime | Preenchido durante a janela de arrependimento |
+| `avatar` | Active Storage | Cópia do avatar do Google (sc-271), não URL remota |
+
+`has_many :memories`, `has_many :categories`, `has_many :exports`. Métodos: `.from_omniauth(auth)`, `#pending_deletion?`, `#memories_count`, `#media_count`.
+
+Sem `password_digest`. O epic 264 permite editar o nome de exibição sem que o próximo login sobrescreva: `from_omniauth` atualiza email e avatar, mas não o `name` de conta existente.
+
+### `Category`
+
+`user_id`, `name`, `color`. Pertence ao usuário. `has_many :memories, dependent: :nullify` — excluir categoria desassocia, não apaga memórias.
+
+### `Memory`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `user_id` | FK | |
+| `category_id` | FK opcional | Memória sem categoria é estado normal |
+| `title` | string | |
+| `description` | text | |
+| `happened_on` | date | Data do acontecimento. Ordena e filtra tudo |
+| `location` | string | Texto livre |
+| `favorite` | boolean | Default `false` |
+
+`has_one :album, dependent: :destroy`, criado junto com a memória. Métodos: `#cover` (retorna `Media`), `#toggle_favorite`.
+
+### `Album`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `memory_id` | FK | Único |
+| `layout` | enum `GridLayout` | `two_columns`, `highlight_mosaic`, `single_strip` |
+| `filter` | enum `FilterPreset` | `none`, `black_and_white`, `sepia` |
+| `brightness`, `contrast`, `saturation` | integer | Nascem neutros |
+
+`has_many :media, dependent: :destroy`, `has_many :stickers, dependent: :destroy`. Métodos: `#apply_preset(preset)`, `#reprocess_variants`. Sem título próprio — todos os atributos são de apresentação.
+
+### `Media`
+
+`album_id`, `position`, `cover` (boolean), `file` (Active Storage). Métodos: `#move_to_start`, `#move_to_end`, `#swap_with(other)`. Posição atribuída na ordem do upload; a primeira foto do álbum vira capa.
+
+Pertence ao `Album`, não à `Memory`.
+
+### `Sticker`
+
+`album_id` (opcional), `media_id` (opcional), `catalog_key` (string do catálogo da aplicação), `position` (enum `StickerSlot`: `top_left`, `top_right`, `bottom_left`, `bottom_right`, `center`).
+
+**Não é polimórfico.** Um adesivo pode ser do álbum, da mídia ou dos dois ao mesmo tempo; associação polimórfica só admite um dono. São duas referências opcionais com validação de que ao menos uma esteja presente.
+
+### `Export`
+
+`user_id`, `status` (enum `ExportStatus`: `requested`, `processing`, `completed`, `failed`), `expires_at`, `package` (Active Storage). Método: `#expired?`.
+
+### Armadilhas conhecidas do Rails neste modelo
+
+- **Inflexão de `media`.** Por padrão o ActiveSupport singulariza `media` como `medium`, e `has_many :media` procuraria a classe `Medium`. Declarar `inflect.uncountable "media"` em `config/initializers/inflections.rb` antes de gerar o model
+- **`enum` com valor `none`.** O enum gera o scope `Album.none`, que colide com o método do Active Record e faz o Rails levantar erro na carga da classe. Usar `prefix: true` no enum de filtro ou renomear o valor (ex.: `original`)
+- **Purga de arquivos em cascata.** Toda cadeia que chega a um attachment usa `dependent: :destroy`, nunca `delete_all` — pular callbacks deixa o arquivo no S3
+
+## 7. Decisões transversais
+
+**Autenticação só por Google.** `omniauth-google-oauth2` com `omniauth-rails_csrf_protection`; o fluxo começa por POST. Sem generator nativo de autenticação do Rails — criaria fluxo por senha que viraria código morto. Não guardar access token sem uso previsto.
+
+**`Current.user` é o ponto único** por onde controllers e views enxergam quem está logado. Toda consulta parte dele (`Current.user.memories.find(params[:id])`). Recurso de outro usuário responde **404, nunca 403** — 403 confirma que o recurso existe.
+
+**Só imagens.** Limite de 15MB por imagem e 10 por envio, validados **no cliente e no servidor**. Com direct upload o arquivo chega ao bucket antes de qualquer código do servidor rodar; a checagem no cliente é o que evita subir 40MB para recusar depois.
+
+**O arquivo original nunca é alterado.** Ajustes e adesivos são camadas. Filtro é aplicado no pipeline do vips ao gerar a derivada, não em CSS. Adesivo é registro separado, composto na renderização; removê-lo devolve a foto intacta.
+
+**Data do acontecimento, não data de criação.** `happened_on` ordena e filtra; `created_at` não participa de nenhuma consulta do produto.
+
+**Nada de órfão pago no bucket.** Blobs `unattached` têm rotina de limpeza (sc-159). Derivadas antigas são purgadas quando o ajuste muda (sc-243). Exclusão de foto, memória ou conta purga os arquivos. Pacotes de exportação expirados são removidos por rotina.
+
+**Um caminho só para apagar conta.** "Apagar agora" e o job da janela de arrependimento usam o mesmo código. Duas rotinas significam uma delas desatualizada deixando resíduo.
+
+**Privacidade.**
+- Grade e lightbox servem sempre a variant, nunca o original — o original carrega geolocalização no EXIF
+- Orientação do EXIF respeitada na exibição; geolocalização não armazenada
+- Terceiros (PostHog, Sentry) identificam só pelo id interno, nunca por email ou nome
+- Exclusão de conta remove a identificação no PostHog e no Sentry
+
+**Álbum vazio é estado normal.** Criar a memória e adicionar fotos são momentos separados, possivelmente em dias diferentes. A tela de detalhe é o centro do fluxo, não o formulário.
+
+## 8. Requisitos não funcionais
+
+- **Mobile-first a partir de 375px.** Todo objetivo de epic é validado pelo celular
+- **Alvos de toque** com área maior que o desenho, principalmente adesivos
+- **PWA instalável** desde o setup (manifest, ícones, service worker a partir dos stubs do Rails). Sem offline completo
+- **Navegadores modernos** (Chrome, Firefox, Safari). Sem legado
+- **Trabalho pesado em background**: variants, reprocessamento, zip de exportação, exclusão definitiva. Nada disso roda na requisição
+- **Sem N+1 na timeline**: a capa é a primeira imagem do produto; `includes` de capas e variants
+
+## 9. Stack
+
+| Camada | Escolha |
+|---|---|
+| Linguagem e framework | Ruby e Rails na última versão estável, fixadas em `.ruby-version` e `Gemfile.lock` |
+| Banco | PostgreSQL |
+| Jobs, cache, cable | Solid Queue (incluindo tarefas recorrentes), Solid Cache, Solid Cable |
+| Views | Rails views + Hotwire (Turbo e Stimulus) |
+| Componentes | ViewComponent, com Lookbook como biblioteca |
+| CSS | Tailwind + DaisyUI via `cssbundling-rails` com npm — DaisyUI é plugin de Node e não roda no Tailwind standalone |
+| JavaScript | importmap, sem bundler. Node restrito ao build do CSS |
+| Autenticação | `omniauth-google-oauth2` + `omniauth-rails_csrf_protection` |
+| Storage | Active Storage com Amazon S3 (free tier de 12 meses), direct upload |
+| Imagem | libvips via `image_processing` |
+| Testes | RSpec com factories |
+| Qualidade | `rubocop-rails-omakase`, erb_lint, Brakeman, bundler-audit |
+| Commits | Conventional Commits com commitlint + Husky |
+| CI | GitHub Actions: lint, RSpec, build da imagem Docker, commitlint |
+| Deploy | Render, a partir de Dockerfile multi-stage |
+| Logs | Lograge em JSON com request id |
+| Erros | Sentry |
+| Produto | PostHog, compatível com Turbo |
+
+**Dependências mínimas.** Gem nova só quando o Rails não resolve. Busca por escopos e um objeto de filtro, sem gem de busca. Paginação e ordenação de fotos com o que o Active Record oferece antes de considerar gem.
+
+## 10. Arquitetura e padrões
+
+- **Full Rails Way.** MVC, concerns e POROs. Sem service object "porque sim"
+- **Lógica de domínio no model**, extraída para concern ou PORO quando o model pesa. Exemplos esperados: objeto de filtro da timeline (PORO), montagem do pacote de exportação (PORO chamado pelo job)
+- **Jobs finos**: o job orquestra, o domínio decide
+- **Controllers REST.** Ação fora do CRUD vira recurso aninhado (`resource :favorite`, `resource :cover`), no estilo Basecamp
+- **Interatividade** com Turbo Frames, Turbo Streams e Stimulus. Sem React/Vue
+- **Filtros refletidos na URL**, para que o resultado seja recarregável e o botão voltar funcione
+
+Referências: convenções do Basecamp/37signals; *Layered Design for Ruby on Rails Applications* (Vladimir Dementyev); *Practical Object-Oriented Design in Ruby* (Sandi Metz).
+
+## 11. Interface
+
+- Protótipo de alta fidelidade no Claude Design ("Memora Prototype v2"), enviado ao Claude Code pelo botão **Send**. Seguir o design o mais fielmente possível
+- Componentes do protótipo viram ViewComponents com preview no Lookbook
+- Três estados vazios distintos na timeline: nenhuma memória (boas-vindas, aponta para criação), filtro sem resultado (oferece limpar), busca sem resultado (mostra o termo)
+
+## 12. Infraestrutura e configuração
+
+**Configuração exclusivamente por variáveis de ambiente.** dotenv em desenvolvimento e teste, com `.env.example` versionado e `.env` fora do Git. Painel do Render em produção. Sem Rails credentials: `config/master.key` e `config/credentials.yml.enc` removidos, e o entrypoint de produção não depende de `RAILS_MASTER_KEY`.
+
+**Render**, plano gratuito, deploy automático a cada merge na `main`, health check consumido pelo Render. Upgrade para pago só se necessário para a apresentação. Domínio próprio a definir; URL do Render enquanto isso.
+
+**S3** com bucket e credenciais IAM por variável de ambiente. CORS configurado para localhost e para o domínio do Render. Até as credenciais existirem, desenvolvimento usa disco local sem bloquear o restante.
+
+**Google Cloud Console**: redirect URIs registradas exatamente iguais para localhost e para o Render. É a fonte mais comum de erro do epic 66.
+
+**Free tier sempre que possível** — todo recurso pago precisa de justificativa.
+
+## 13. Divergências conscientes do diagrama do TCC
+
+Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/diagrama-classes.svg`) já incorpora todas.
+
+| No TCC | Decisão vigente |
+|---|---|
+| `Usuario.senhaDigest` | Sem senha — só Google OAuth |
+| `Memoria.latitude` / `longitude` | Local como texto livre; mapa fora do MVP |
+| `Midia.tipo` como enum | Só imagem; entidade `Media` sem tipo |
+| `Adesivo` composto só pelo `Album` | Adesivo do álbum, da mídia ou de ambos, com duas referências opcionais |
+| Posicionamento livre implícito no álbum | Grades pré-definidas e adesivos em slots fixos |
+| Categorias fixas globais | Categorias do usuário, opcionais na memória |
+| Sem exportação ou exclusão de conta | `Export` e `deletion_requested_at` para portabilidade e eliminação (LGPD) |
+
+## 14. Testes
+
+- **RSpec com factories**, estruturado na pirâmide: models e POROs na base, requests no meio, system specs só para os fluxos que o objetivo de cada epic descreve
+- Cobrir funcionalidade, erro do usuário (campo obrigatório, arquivo acima de 15MB, mais de 10 fotos, arquivo que não é imagem) e erro da aplicação (falha no S3, falha no vips, callback de OAuth inválido)
+- **Isolamento entre usuários** testado em todo recurso: acesso ao recurso de outro usuário responde 404
+- **Resíduo zero** testado nas exclusões: nenhum blob e nenhuma linha órfã depois de apagar foto, memória ou conta
+- OAuth testado com o mock do OmniAuth, sem chamada real ao Google
+- Sem meta numérica de cobertura
+
+## 15. Fluxo de trabalho
+
+- **Shortcut:** stories de fatia vertical, com descrição em prosa (decisão, contexto, o que fazer, referências) e critérios de aceite como tasks. Uma story só vai para Done com todas as tasks marcadas e o comportamento em produção
+- **Branches:** uma por story, nomeada com o id (o Shortcut gera o nome). Sem feature flag e sem branch de longa duração
+- **Commits:** Conventional Commits, em inglês, com referência à story (`feat(auth): create user on first google login [sc-81]`)
+- **`main` protegida:** merge só com CI verde; todo merge vai para produção
+- **Paralelismo:** stories sem dependência podem rodar em sessões simultâneas do Claude Code, em branches separadas (preferencialmente com `git worktree`). As trilhas de cada sprint estão em `docs/sprints.md`
+- **Ao terminar uma story:** atualizar Shortcut e `docs/sprints.md`
+
+## 16. Pontos em aberto
+
+1. **Disco efêmero do Render no plano gratuito.** Decide se o zip da exportação pode ser montado localmente ou precisa ser escrito em streaming para o storage conforme lê do S3. Muda a implementação inteira da sc-276; decidir na sprint 1 e registrar na story
+2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
+3. **Valores neutros dos ajustes.** Definir faixa e valor neutro de `brightness`, `contrast` e `saturation` (sugestão: `0` neutro, de `-100` a `100`) na sc-111, já que o álbum nasce com eles
+4. **Lookbook em produção.** O plano anterior previa acesso restrito por lista de emails. Confirmar se continua valendo ou se o Lookbook fica só em desenvolvimento
+5. **Duração da janela de arrependimento e do link de exportação.** Definir na sc-300 e na sc-287
+6. **Reordenação em álbuns grandes.** Seleção e troca resolve ajustes pontuais; se mover fotos em álbuns de trinta incomodar no uso real, reabrir a discussão do arraste depois do TCC
+
+## 17. Referências
+
+- TCC: *Memora: Software para Armazenamento e Gerenciamento de Memórias Pessoais* — Jordanna Bruna Gonçalves Ribeiro, IFG Câmpus Jataí, 2026. Orientador: Prof. Dr. Flávio de Assis Vilela
+- *Layered Design for Ruby on Rails Applications* — Vladimir Dementyev
+- *Practical Object-Oriented Design in Ruby* — Sandi Metz
+- Convenções do Basecamp/37signals
+- Active Storage — direct uploads e transformação de imagens: https://guides.rubyonrails.org/active_storage_overview.html
+- image_processing com vips: https://github.com/janko/image_processing/blob/master/doc/vips.md
+- omniauth-google-oauth2: https://github.com/zquestz/omniauth-google-oauth2
+- omniauth-rails_csrf_protection: https://github.com/cookpad/omniauth-rails_csrf_protection
+- LGPD: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
