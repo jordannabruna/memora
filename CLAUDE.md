@@ -31,7 +31,7 @@ Conversation is in Portuguese. Everything that is code — classes, methods, var
 | Views | Rails views + Hotwire (Turbo and Stimulus) |
 | Components | ViewComponent, cataloged in Lookbook |
 | CSS | Tailwind via `tailwindcss-rails` (standalone binary) + daisyUI via local `daisyui.mjs`/`daisyui-theme.mjs` referenced with `@plugin` — no npm involved |
-| JavaScript | importmap, no bundler. Node is out of the whole project, not just the CSS build |
+| JavaScript | importmap, no bundler. The app's build and runtime don't depend on Node at all — `package.json` exists only for commit tooling (commitlint, Husky), installed by `bin/setup` |
 | Auth | `omniauth-google-oauth2` + `omniauth-rails_csrf_protection` |
 | Storage | Active Storage with Amazon S3, direct upload |
 | Images | libvips via `image_processing` |

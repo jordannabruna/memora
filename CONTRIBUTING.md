@@ -40,7 +40,7 @@ Every screen is built and reviewed at 375px width first; every epic's success cr
 UI that repeats (a memory card, a photo thumbnail, a category chip, an empty state) is a ViewComponent, not a partial with loose local variables. The intended shape, to be established by the first component built under sc-23 and followed by every one after it:
 
 - Component code in `app/components`, class name suffixed `Component` (e.g. `MemoryCardComponent`).
-- A matching Lookbook preview, so the component can be built and reviewed isolated from the page it lives on, including at mobile viewport — mounted in development only.
+- A matching Lookbook preview, so the component can be built and reviewed isolated from the page it lives on, including at mobile viewport. Lookbook is available at least in development; whether it also ships in production is still an open decision (`docs/kickoff.md` §16).
 - A spec alongside the component.
 
 This convention isn't in the codebase yet — sc-23 (ViewComponent and Lookbook setup) hasn't landed. It's recorded here so the first component it adds sets the pattern intentionally instead of by accident.
@@ -53,6 +53,6 @@ Tests follow a pyramid, per `docs/kickoff.md` §14:
 - **Middle:** request specs.
 - **Top:** system specs, reserved for the flows each epic's success criterion actually describes — not a system spec per feature.
 
-Every spec suite should cover the happy path, user error (missing field, file over 15MB, more than 10 photos, non-image file), and application error (S3 failure, vips failure, invalid OAuth callback). Every resource needs a cross-user isolation test — accessing another user's resource returns 404. Every deletion needs a zero-residue test — no orphaned blob or row left behind. OAuth is tested against OmniAuth's mock, never a real Google call. There's no numeric coverage target.
+Across the suite as a whole, cover the happy path, user error (missing field, file over 15MB, more than 10 photos, non-image file), and application error (S3 failure, vips failure, invalid OAuth callback) — each at whichever layer actually exercises it, not duplicated at every layer. Every resource needs a cross-user isolation test — accessing another user's resource returns 404. Every deletion needs a zero-residue test — no orphaned blob or row left behind. OAuth is tested against OmniAuth's mock, never a real Google call. There's no numeric coverage target.
 
 Like the component convention above, this structure isn't scaffolded yet — it lands with sc-24 (RSpec setup). It's recorded here as the contract that setup will follow.
