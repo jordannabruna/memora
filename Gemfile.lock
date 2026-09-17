@@ -77,6 +77,13 @@ GEM
       uri (>= 0.13.1)
     ast (2.4.3)
     base64 (0.3.0)
+    better_html (2.2.0)
+      actionview (>= 7.0)
+      activesupport (>= 7.0)
+      ast (~> 2.0)
+      erubi (~> 1.4)
+      parser (>= 2.4)
+      smart_properties
     bigdecimal (4.1.3)
     bindex (0.8.1)
     bootsnap (1.26.0)
@@ -100,6 +107,13 @@ GEM
       railties (>= 6.1)
     drb (2.2.3)
     erb (6.0.7)
+    erb_lint (0.9.0)
+      activesupport
+      better_html (>= 2.0.1)
+      parser (>= 2.7.1.4)
+      rainbow
+      rubocop (>= 1)
+      smart_properties
     erubi (1.13.1)
     et-orbi (1.4.2)
       tzinfo
@@ -289,6 +303,7 @@ GEM
       ffi (~> 1.12)
       logger
     securerandom (0.4.1)
+    smart_properties (1.17.0)
     solid_cable (4.0.2)
       actioncable (>= 7.2)
       activejob (>= 7.2)
@@ -363,6 +378,7 @@ DEPENDENCIES
   bundler-audit
   debug
   dotenv-rails
+  erb_lint
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
