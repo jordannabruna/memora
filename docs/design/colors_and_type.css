@@ -1,0 +1,330 @@
+/* ============================================================
+   MEMORA DESIGN SYSTEM — Colors & Typography Tokens
+   Generated: April 2026
+   Fonts loaded via Google Fonts CDN:
+     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+   ============================================================ */
+
+/* ── Base Color Palette ──────────────────────────────────── */
+:root {
+  /* Warm Cream — backgrounds */
+  --color-cream-50:  #FDFAF4;
+  --color-cream-100: #FAF6EE;
+  --color-cream-200: #F3ECD9;
+  --color-cream-300: #E8DCC4;
+  --color-cream-400: #D9C9A8;
+
+  /* Amber Gold — primary brand */
+  --color-amber-100: #FDE8C4;
+  --color-amber-200: #F7CE88;
+  --color-amber-300: #E8A83C;
+  --color-amber-400: #C97B2E;
+  --color-amber-500: #A85E18;
+  --color-amber-600: #7A4010;
+
+  /* Espresso — dark tones */
+  --color-espresso-100: #8B7055;
+  --color-espresso-200: #6B5744;
+  --color-espresso-300: #4A3728;
+  --color-espresso-400: #2E1F14;
+  --color-espresso-500: #1C1410;
+
+  /* Blush Rose — accent */
+  --color-blush-100: #FAE8E4;
+  --color-blush-200: #F0C4BB;
+  --color-blush-300: #E0897A;
+  --color-blush-400: #C96050;
+  --color-blush-500: #A83D30;
+
+  /* Sage Green — secondary */
+  --color-sage-100: #DCE9DE;
+  --color-sage-200: #B4CEB8;
+  --color-sage-300: #6E957A;
+  --color-sage-400: #4E7458;
+  --color-sage-500: #335240;
+
+  /* Warm Neutral — UI grays */
+  --color-neutral-50:  #FAFAF9;
+  --color-neutral-100: #F4F2EE;
+  --color-neutral-200: #E8E4DE;
+  --color-neutral-300: #D4CEC4;
+  --color-neutral-400: #A8917A;
+  --color-neutral-500: #7A6555;
+  --color-neutral-600: #4A3C30;
+  --color-neutral-700: #2A201A;
+
+  /* Pure */
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+}
+
+/* ── Semantic Color Tokens (Light Mode) ─────────────────── */
+:root,
+[data-theme="light"] {
+  /* Backgrounds */
+  --bg-base:         var(--color-cream-100);   /* App background */
+  --bg-surface:      var(--color-white);        /* Cards, panels */
+  --bg-surface-2:    var(--color-cream-200);    /* Nested surfaces */
+  --bg-overlay:      rgba(28, 20, 16, 0.48);    /* Scrim / modal overlay */
+  --bg-input:        var(--color-cream-200);    /* Input fields */
+
+  /* Foregrounds / Text */
+  --fg-1:            var(--color-espresso-500); /* Primary text */
+  --fg-2:            var(--color-espresso-200); /* Secondary text */
+  --fg-3:            var(--color-neutral-400);  /* Captions, placeholders */
+  --fg-on-primary:   var(--color-white);        /* Text on amber buttons */
+  --fg-on-dark:      var(--color-cream-100);    /* Text on dark surfaces */
+
+  /* Brand */
+  --brand-primary:        var(--color-amber-400);
+  --brand-primary-hover:  var(--color-amber-500);
+  --brand-primary-subtle: var(--color-amber-100);
+  --brand-accent:         var(--color-blush-300);
+  --brand-accent-subtle:  var(--color-blush-100);
+  --brand-secondary:      var(--color-sage-300);
+  --brand-secondary-subtle: var(--color-sage-100);
+
+  /* Borders */
+  --border-subtle:   var(--color-cream-300);
+  --border-default:  var(--color-neutral-300);
+  --border-strong:   var(--color-neutral-400);
+
+  /* States */
+  --state-success:   var(--color-sage-300);
+  --state-warning:   var(--color-amber-300);
+  --state-error:     var(--color-blush-400);
+  --state-info:      #6B8EC9;
+
+  /* Shadows */
+  --shadow-1: 0 1px 4px rgba(28,20,16,0.06), 0 4px 16px rgba(28,20,16,0.06);
+  --shadow-2: 0 2px 8px rgba(28,20,16,0.08), 0 8px 32px rgba(28,20,16,0.08);
+  --shadow-3: 0 8px 32px rgba(28,20,16,0.14), 0 2px 8px rgba(28,20,16,0.08);
+  --shadow-4: 0 16px 48px rgba(28,20,16,0.18);
+  --shadow-inset: inset 0 1px 3px rgba(28,20,16,0.08);
+}
+
+/* ── Dark Mode ──────────────────────────────────────────── */
+[data-theme="dark"] {
+  --bg-base:         var(--color-espresso-500);
+  --bg-surface:      var(--color-espresso-400);
+  --bg-surface-2:    var(--color-espresso-300);
+  --bg-overlay:      rgba(0, 0, 0, 0.6);
+  --bg-input:        var(--color-espresso-300);
+
+  --fg-1:            var(--color-cream-100);
+  --fg-2:            var(--color-cream-300);
+  --fg-3:            var(--color-espresso-100);
+  --fg-on-primary:   var(--color-white);
+  --fg-on-dark:      var(--color-cream-100);
+
+  --brand-primary:        var(--color-amber-300);
+  --brand-primary-hover:  var(--color-amber-200);
+  --brand-primary-subtle: rgba(201,123,46,0.15);
+  --brand-accent:         var(--color-blush-300);
+  --brand-accent-subtle:  rgba(224,137,122,0.15);
+  --brand-secondary:      var(--color-sage-300);
+  --brand-secondary-subtle: rgba(110,149,122,0.15);
+
+  --border-subtle:   rgba(255,255,255,0.06);
+  --border-default:  rgba(255,255,255,0.12);
+  --border-strong:   rgba(255,255,255,0.24);
+
+  --shadow-1: 0 1px 4px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.16);
+  --shadow-2: 0 2px 8px rgba(0,0,0,0.24), 0 8px 32px rgba(0,0,0,0.2);
+  --shadow-3: 0 8px 32px rgba(0,0,0,0.32), 0 2px 8px rgba(0,0,0,0.24);
+  --shadow-4: 0 16px 48px rgba(0,0,0,0.48);
+  --shadow-inset: inset 0 1px 3px rgba(0,0,0,0.24);
+}
+
+/* ── Typography — Font Families ─────────────────────────── */
+:root {
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:    'DM Mono', 'Courier New', monospace;
+
+  /* Weights */
+  --weight-light:   300;
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semibold:600;
+  --weight-bold:    700;
+}
+
+/* ── Typography — Scale ─────────────────────────────────── */
+:root {
+  --text-xs:   12px;
+  --text-sm:   14px;
+  --text-base: 16px;
+  --text-lg:   20px;
+  --text-xl:   24px;
+  --text-2xl:  32px;
+  --text-3xl:  48px;
+  --text-4xl:  64px;
+
+  --leading-tight:   1.15;
+  --leading-snug:    1.3;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.65;
+
+  --tracking-tight:  -0.02em;
+  --tracking-normal:  0em;
+  --tracking-wide:    0.04em;
+  --tracking-wider:   0.08em;
+  --tracking-widest:  0.16em;
+}
+
+/* ── Typography — Semantic Roles ────────────────────────── */
+:root {
+  /* Display — Playfair Display, large, emotional */
+  --type-display-xl: var(--weight-bold) var(--text-4xl)/var(--leading-tight) var(--font-display);
+  --type-display-lg: var(--weight-bold) var(--text-3xl)/var(--leading-tight) var(--font-display);
+  --type-display-md: var(--weight-semibold) var(--text-2xl)/var(--leading-snug) var(--font-display);
+  --type-display-sm: var(--weight-semibold) var(--text-xl)/var(--leading-snug) var(--font-display);
+
+  /* Heading — DM Sans, functional hierarchy */
+  --type-h1: var(--weight-semibold) var(--text-2xl)/var(--leading-snug) var(--font-body);
+  --type-h2: var(--weight-semibold) var(--text-xl)/var(--leading-snug) var(--font-body);
+  --type-h3: var(--weight-medium) var(--text-lg)/var(--leading-normal) var(--font-body);
+  --type-h4: var(--weight-medium) var(--text-base)/var(--leading-normal) var(--font-body);
+
+  /* Body — DM Sans */
+  --type-body-lg:  var(--weight-regular) var(--text-lg)/var(--leading-relaxed) var(--font-body);
+  --type-body-md:  var(--weight-regular) var(--text-base)/var(--leading-relaxed) var(--font-body);
+  --type-body-sm:  var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-body);
+
+  /* Label — DM Sans, uppercase, spaced */
+  --type-label-lg: var(--weight-medium) var(--text-sm)/1.2 var(--font-body);
+  --type-label-sm: var(--weight-medium) var(--text-xs)/1.2 var(--font-body);
+
+  /* Caption — small metadata */
+  --type-caption:  var(--weight-regular) var(--text-xs)/var(--leading-normal) var(--font-body);
+
+  /* Mono — dates, coords */
+  --type-mono:     var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-mono);
+}
+
+/* ── Spacing Scale ──────────────────────────────────────── */
+:root {
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+}
+
+/* ── Border Radius ──────────────────────────────────────── */
+:root {
+  --radius-sm:   6px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-2xl:  32px;
+  --radius-full: 9999px;
+}
+
+/* ── Animation ──────────────────────────────────────────── */
+:root {
+  --ease-out:    cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-in:     cubic-bezier(0.55, 0.06, 0.68, 0.19);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --duration-micro:  100ms;
+  --duration-fast:   150ms;
+  --duration-normal: 250ms;
+  --duration-slow:   400ms;
+  --duration-enter:  600ms;
+}
+
+/* ── Utility Classes ────────────────────────────────────── */
+
+/* Text */
+.text-display-xl { font: var(--type-display-xl); letter-spacing: var(--tracking-tight); }
+.text-display-lg { font: var(--type-display-lg); letter-spacing: var(--tracking-tight); }
+.text-display-md { font: var(--type-display-md); }
+.text-display-sm { font: var(--type-display-sm); }
+.text-h1         { font: var(--type-h1); letter-spacing: var(--tracking-tight); }
+.text-h2         { font: var(--type-h2); }
+.text-h3         { font: var(--type-h3); }
+.text-h4         { font: var(--type-h4); }
+.text-body-lg    { font: var(--type-body-lg); }
+.text-body       { font: var(--type-body-md); }
+.text-body-sm    { font: var(--type-body-sm); }
+.text-label      { font: var(--type-label-lg); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.text-label-sm   { font: var(--type-label-sm); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+.text-caption    { font: var(--type-caption); }
+.text-mono       { font: var(--type-mono); }
+
+/* Colors */
+.text-fg1        { color: var(--fg-1); }
+.text-fg2        { color: var(--fg-2); }
+.text-fg3        { color: var(--fg-3); }
+.text-primary    { color: var(--brand-primary); }
+.text-accent     { color: var(--brand-accent); }
+
+/* Backgrounds */
+.bg-base         { background: var(--bg-base); }
+.bg-surface      { background: var(--bg-surface); }
+.bg-primary      { background: var(--brand-primary); }
+
+/* Cards */
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-4);
+}
+.card-sm {
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-3);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: var(--type-label-lg);
+  letter-spacing: var(--tracking-wide);
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  text-transform: uppercase;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full);
+}
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--brand-primary);
+  color: var(--fg-on-primary);
+}
+.btn-primary:hover { background: var(--brand-primary-hover); box-shadow: var(--shadow-2); }
+
+.btn-secondary {
+  background: var(--brand-primary-subtle);
+  color: var(--brand-primary);
+}
+.btn-secondary:hover { background: var(--color-amber-200); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--fg-2);
+  border: 1.5px solid var(--border-default);
+}
+.btn-ghost:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+
+.btn-danger {
+  background: var(--color-blush-100);
+  color: var(--state-error);
+}
+.btn-danger:hover { background: var(--color-blush-200); }

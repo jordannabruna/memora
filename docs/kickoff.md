@@ -255,8 +255,8 @@ Pertence ao `Album`, não à `Memory`.
 | Jobs, cache, cable | Solid Queue (incluindo tarefas recorrentes), Solid Cache, Solid Cable |
 | Views | Rails views + Hotwire (Turbo e Stimulus) |
 | Componentes | ViewComponent, com Lookbook como biblioteca |
-| CSS | Tailwind + DaisyUI via `cssbundling-rails` com npm — DaisyUI é plugin de Node e não roda no Tailwind standalone |
-| JavaScript | importmap, sem bundler. Node restrito ao build do CSS |
+| CSS | Tailwind via `tailwindcss-rails` (binário standalone) + daisyUI via `daisyui.mjs`/`daisyui-theme.mjs` baixados e referenciados por `@plugin` local — sem npm |
+| JavaScript | importmap, sem bundler. Node fora do projeto inteiro, não só do build do CSS |
 | Autenticação | `omniauth-google-oauth2` + `omniauth-rails_csrf_protection` |
 | Storage | Active Storage com Amazon S3 (free tier de 12 meses), direct upload |
 | Imagem | libvips via `image_processing` |
@@ -285,6 +285,7 @@ Referências: convenções do Basecamp/37signals; *Layered Design for Ruby on Ra
 ## 11. Interface
 
 - Protótipo de alta fidelidade no Claude Design ("Memora Prototype v2"), enviado ao Claude Code pelo botão **Send**. Seguir o design o mais fielmente possível
+- Tokens de cor e tipografia do protótipo em `docs/design/colors_and_type.css` (sc-22) — fonte usada para configurar o tema `memora` do daisyUI
 - Componentes do protótipo viram ViewComponents com preview no Lookbook
 - Três estados vazios distintos na timeline: nenhuma memória (boas-vindas, aponta para criação), filtro sem resultado (oferece limpar), busca sem resultado (mostra o termo)
 
