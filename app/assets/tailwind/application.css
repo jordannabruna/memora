@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@source not "./daisyui{,*}.mjs";
+
+@plugin "./daisyui.mjs";
+@plugin "./daisyui-theme.mjs" {
+  name: "memora";
+  default: true;
+  color-scheme: light;
+
+  --color-base-100: #FAF6EE;
+  --color-base-200: #F3ECD9;
+  --color-base-300: #E8DCC4;
+  --color-base-content: #1C1410;
+
+  --color-primary: #C97B2E;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #6E957A;
+  --color-secondary-content: #FFFFFF;
+  --color-accent: #E0897A;
+  --color-accent-content: #1C1410;
+  --color-neutral: #4A3728;
+  --color-neutral-content: #FAF6EE;
+
+  --color-info: #6B8EC9;
+  --color-info-content: #FFFFFF;
+  --color-success: #6E957A;
+  --color-success-content: #FFFFFF;
+  --color-warning: #E8A83C;
+  --color-warning-content: #1C1410;
+  --color-error: #C96050;
+  --color-error-content: #FFFFFF;
+
+  --radius-box: 1rem;
+  --radius-field: 0.5rem;
+  --radius-selector: 0.5rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-mono: "DM Mono", "Courier New", monospace;
+}
