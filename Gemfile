@@ -54,6 +54,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # Lints ERB templates, including RuboCop on the Ruby inside ERB tags [https://github.com/Shopify/erb-lint]
+  gem "erb_lint", require: false
 end
 
 group :development do

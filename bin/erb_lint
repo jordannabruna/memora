@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require "rubygems"
+require "bundler/setup"
+
+ARGV.unshift("--lint-all") if ARGV.empty?
+
+load Gem.bin_path("erb_lint", "erb_lint")
