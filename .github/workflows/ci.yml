@@ -60,7 +60,7 @@ jobs:
     env:
       CI: "true"
       RAILS_ENV: test
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/memora_test
     steps:
       - uses: actions/checkout@v7
 
@@ -73,8 +73,9 @@ jobs:
           bundler-cache: true
 
       # Not bin/setup: that one also runs npm install and prepares the development database.
+      # db:prepare rather than db:test:prepare: the latter fails while db/schema.rb doesn't exist.
       - name: Prepare test database and CSS
-        run: bin/rails db:test:prepare tailwindcss:build
+        run: bin/rails db:prepare tailwindcss:build
 
       - name: RSpec
         run: bin/rspec
