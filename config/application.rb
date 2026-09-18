@@ -49,8 +49,9 @@ module Memora
       g.factory_bot dir: "spec/factories"
     end
 
-    # Lookbook/ViewComponent previews live alongside specs, not in test/ (this app has no test/ dir),
-    # and outside app/ so preview code never eager-loads or ships in production.
+    # Lookbook/ViewComponent previews live alongside specs, not in test/ (this app has no test/ dir).
+    # ViewComponent only autoloads preview paths when previews are enabled (dev/test, never
+    # production), and spec/ is excluded from the production Docker image (.dockerignore).
     config.view_component.previews.paths << Rails.root.join("spec/components/previews").to_s
   end
 end

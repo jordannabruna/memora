@@ -36,6 +36,9 @@
 !/app/assets/builds/.keep
 /public/assets
 
+# Ignore the test suite — nothing under spec/ runs in the production image.
+/spec/
+
 # Ignore development files
 /.devcontainer
 
