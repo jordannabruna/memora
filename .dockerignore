@@ -39,6 +39,20 @@
 # Ignore the test suite — nothing under spec/ runs in the production image.
 /spec/
 
+# Ignore development-only tooling and docs — none of it runs at boot.
+/.claude/
+/.husky/
+/.ruby-lsp/
+/.rubocop.yml
+/.erb_lint.yml
+/.tool-versions
+/package.json
+/package-lock.json
+/commitlint.config.js
+/docs/
+/CLAUDE.md
+/CONTRIBUTING.md
+
 # Ignore development files
 /.devcontainer
 

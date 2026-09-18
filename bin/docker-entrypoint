@@ -5,4 +5,9 @@ if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
 fi
 
+# Render injects PORT (defaulting to 10000) and routes traffic to it, but Thruster listens on
+# HTTP_PORT (default 80) and assigns its own PORT to the Puma process it wraps. Point Thruster
+# at whatever port Render actually expects instead of the two disagreeing silently.
+export HTTP_PORT="${PORT:-10000}"
+
 exec "${@}"

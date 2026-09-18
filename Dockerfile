@@ -3,10 +3,13 @@
 
 # This Dockerfile is designed for production, not development. Build and run by hand:
 # docker build -t memora .
-# docker run -d -p 80:80 -e SECRET_KEY_BASE=<generate with bin/rails secret> --env-file .env --name memora memora
+# docker run -d -p 10000:10000 -e SECRET_KEY_BASE=<generate with bin/rails secret> --env-file .env --name memora memora
 #
 # Configuration is entirely environment-variable based (see .env.example) — no Rails
 # credentials or master key are used in this project.
+#
+# Render sets PORT (10000 by default) and requires the container to bind 0.0.0.0 on that exact
+# port; bin/docker-entrypoint points Thruster at it. Pass -e PORT=<port> above to run on another one.
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
@@ -27,7 +30,7 @@ RUN apt-get update -qq && \
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
-    BUNDLE_WITHOUT="development" \
+    BUNDLE_WITHOUT="development:test" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # Throw-away build stage to reduce size of final image
@@ -75,6 +78,7 @@ COPY --chown=rails:rails --from=build /rails /rails
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# Start server via Thruster by default, this can be overwritten at runtime
-EXPOSE 80
+# Start server via Thruster by default, this can be overwritten at runtime.
+# Render's default port (see bin/docker-entrypoint); documentation only, doesn't restrict binding.
+EXPOSE 10000
 CMD ["./bin/thrust", "./bin/rails", "server"]
