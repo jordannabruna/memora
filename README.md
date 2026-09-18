@@ -66,6 +66,8 @@ bin/brakeman -q    # security static analysis
 bin/bundler-audit  # gems with known vulnerabilities
 ```
 
+`bin/ci` runs all of the above plus the test suite. The same checks run on every pull request and on `main` via GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
 ## Project docs
 
 - [`docs/kickoff.md`](docs/kickoff.md) — cross-cutting product decisions
