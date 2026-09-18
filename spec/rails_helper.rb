@@ -56,6 +56,10 @@ RSpec.configure do |config|
     driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
   end
 
+  # Render ViewComponents in isolation via render_inline, with Capybara matchers on the result.
+  config.include ViewComponent::TestHelpers, type: :component
+  config.include Capybara::RSpecMatchers, type: :component
+
   # RSpec Rails uses metadata to mix in different behaviours to your tests,
   # for example enabling you to call `get` and `post` in request specs. e.g.:
   #

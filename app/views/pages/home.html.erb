@@ -1,5 +1,4 @@
-<div class="card bg-base-100 shadow-lg max-w-md p-8 mx-auto" data-theme="memora">
-  <h1 class="font-display text-3xl text-primary mb-2">Memora</h1>
+<%= render(CardComponent.new(title: "Memora")) do %>
   <p class="text-base-content/70 mb-6">
     Tailwind, daisyUI e Hotwire configurados com o tema do protótipo.
   </p>
@@ -8,4 +7,4 @@
     <button class="btn btn-primary">Nova memória</button>
     <span data-controller="hello" class="text-sm font-mono text-base-content/50"></span>
   </div>
-</div>
+<% end %>

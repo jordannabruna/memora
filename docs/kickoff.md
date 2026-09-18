@@ -338,7 +338,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 1. **Disco efêmero do Render no plano gratuito.** Decide se o zip da exportação pode ser montado localmente ou precisa ser escrito em streaming para o storage conforme lê do S3. Muda a implementação inteira da sc-276; decidir na sprint 1 e registrar na story
 2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
 3. **Valores neutros dos ajustes.** Definir faixa e valor neutro de `brightness`, `contrast` e `saturation` (sugestão: `0` neutro, de `-100` a `100`) na sc-111, já que o álbum nasce com eles
-4. **Lookbook em produção.** O plano anterior previa acesso restrito por lista de emails. Confirmar se continua valendo ou se o Lookbook fica só em desenvolvimento
+4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`
 5. **Duração da janela de arrependimento e do link de exportação.** Definir na sc-300 e na sc-287
 6. **Reordenação em álbuns grandes.** Seleção e troca resolve ajustes pontuais; se mover fotos em álbuns de trinta incomodar no uso real, reabrir a discussão do arraste depois do TCC
 

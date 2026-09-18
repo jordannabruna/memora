@@ -20,6 +20,8 @@ gem "stimulus-rails"
 gem "jbuilder"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
+# Encapsulate repeated UI as components [https://viewcomponent.org/]
+gem "view_component"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
@@ -70,6 +72,9 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # Component catalog / preview UI for ViewComponent [https://lookbook.build/]
+  gem "lookbook"
 end
 
 group :test do

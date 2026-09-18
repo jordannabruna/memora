@@ -48,5 +48,9 @@ module Memora
         routing_specs: false
       g.factory_bot dir: "spec/factories"
     end
+
+    # Lookbook/ViewComponent previews live alongside specs, not in test/ (this app has no test/ dir),
+    # and outside app/ so preview code never eager-loads or ships in production.
+    config.view_component.previews.paths << Rails.root.join("spec/components/previews").to_s
   end
 end
