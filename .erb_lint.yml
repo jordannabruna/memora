@@ -1,6 +1,11 @@
 ---
 EnableDefaultLinters: true
 
+# CI installs gems into vendor/bundle (ruby/setup-ruby's bundler-cache), inside the repo, so
+# --lint-all would otherwise lint the ERB templates shipped by third-party gems.
+exclude:
+  - "**/vendor/**/*"
+
 linters:
   Rubocop:
     enabled: true

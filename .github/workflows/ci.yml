@@ -1,0 +1,123 @@
+# The four job names below (lint, test, docker, commitlint) are the required status checks on
+# main's branch protection. Renaming one here means updating the protection rule too.
+# Local equivalent of the lint and test jobs: bin/ci (config/ci.rb).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Style (RuboCop)
+        run: bin/rubocop -f github
+
+      - name: Style (erb_lint)
+        run: bin/erb_lint --lint-all
+
+      - name: Gem audit
+        run: bin/bundler-audit
+
+      - name: Importmap vulnerability audit
+        run: bin/importmap audit
+
+      - name: Brakeman
+        run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CI: "true"
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/memora_test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install libvips
+        run: sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y libvips libpq-dev
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      # Not bin/setup: that one also runs npm install and prepares the development database.
+      # db:prepare rather than db:test:prepare: the latter fails while db/schema.rb doesn't exist.
+      - name: Prepare test database and CSS
+        run: bin/rails db:prepare tailwindcss:build
+
+      - name: RSpec
+        run: bin/rspec
+
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Build only, nothing is pushed: this proves the production Dockerfile (including
+      # assets:precompile) still builds. Deploy itself is Render's job.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  commitlint:
+    name: commitlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+
+      # --ignore-scripts: skip Husky's prepare script, there are no git hooks to install in CI.
+      - run: npm ci --ignore-scripts
+
+      - name: Lint PR commits
+        if: github.event_name == 'pull_request'
+        run: npx --no -- commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+
+      # Merge commits ("Merge pull request #N ...") are ignored by commitlint by default.
+      - name: Lint last commit
+        if: github.event_name == 'push'
+        run: npx --no -- commitlint --last

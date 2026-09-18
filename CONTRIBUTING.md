@@ -29,7 +29,14 @@ The enforced format lives in `commitlint.config.js`; this file is the narrative 
 
 ## `main` is protected
 
-Merging requires a green `bin/ci`, which runs setup, RuboCop, erb_lint, bundler-audit, importmap's vulnerability audit, Brakeman, and the RSpec suite. Every merge to `main` deploys to production on Render — there's no staging gate.
+Merging requires a pull request with four green GitHub Actions checks (`.github/workflows/ci.yml`), and the rule applies to admins too:
+
+- `lint` — RuboCop, erb_lint, bundler-audit, importmap's vulnerability audit, Brakeman
+- `test` — the RSpec suite, against PostgreSQL
+- `docker` — the production `Dockerfile` builds (nothing is pushed)
+- `commitlint` — every commit in the PR follows Conventional Commits
+
+`bin/ci` is the local equivalent of `lint` + `test`; run it before pushing. Every merge to `main` deploys to production on Render — there's no staging gate.
 
 ## Mobile-first
 
