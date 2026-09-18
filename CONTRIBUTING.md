@@ -29,7 +29,7 @@ The enforced format lives in `commitlint.config.js`; this file is the narrative 
 
 ## `main` is protected
 
-Merging requires a green `bin/ci`, which runs setup, RuboCop, erb_lint, bundler-audit, importmap's vulnerability audit, and Brakeman. Every merge to `main` deploys to production on Render — there's no staging gate.
+Merging requires a green `bin/ci`, which runs setup, RuboCop, erb_lint, bundler-audit, importmap's vulnerability audit, Brakeman, and the RSpec suite. Every merge to `main` deploys to production on Render — there's no staging gate.
 
 ## Mobile-first
 

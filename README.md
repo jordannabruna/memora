@@ -52,7 +52,11 @@ SOLID_QUEUE_IN_PUMA=1 bin/dev
 
 ## Running tests
 
-No test suite is configured yet — RSpec is set up in sc-24 (epic 15). This section will be updated once that lands.
+```
+bin/rspec
+```
+
+System specs drive headless Chrome via Selenium — Selenium Manager resolves the browser driver automatically as long as Chrome is installed locally.
 
 ## Code quality
 

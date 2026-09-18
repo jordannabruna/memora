@@ -59,9 +59,23 @@ group :development, :test do
 
   # Lints ERB templates, including RuboCop on the Ruby inside ERB tags [https://github.com/Shopify/erb-lint]
   gem "erb_lint", require: false
+
+  # RSpec test framework [https://github.com/rspec/rspec-rails]
+  gem "rspec-rails"
+
+  # Factories to replace fixtures in tests [https://github.com/thoughtbot/factory_bot_rails]
+  gem "factory_bot_rails"
 end
 
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+end
+
+group :test do
+  # Simulates how users interact with the app, for system specs [https://github.com/teamcapybara/capybara]
+  gem "capybara"
+
+  # Drives headless Chrome for Capybara system specs [https://github.com/SeleniumHQ/selenium/tree/trunk/rb]
+  gem "selenium-webdriver"
 end
