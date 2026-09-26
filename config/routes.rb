@@ -5,9 +5,6 @@ Rails.application.routes.draw do
   # otherwise. Consumed by Render to decide whether to route traffic to an instance.
   get "up" => "health#show", as: :rails_health_check
 
-  # TEMPORARY — sc-30: manual Sentry verification, removed right after use.
-  get "sentry-test" => "sentry_smoke_test#show"
-
   # Component catalog. Development only for now — the target is also-in-production restricted to
   # internal users, but that needs auth (Epic 66) to exist first. See docs/kickoff.md §16.
   mount Lookbook::Engine, at: "/lookbook" if Rails.env.development?
