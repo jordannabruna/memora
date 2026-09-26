@@ -33,14 +33,24 @@ Rails.application.configure do
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
-  # Log to STDOUT with the current request id as a default log tag.
-  config.log_tags = [ :request_id ]
-  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  # Log to STDOUT as a single JSON line per request, via Lograge. request_id is embedded in the
+  # JSON payload itself (see ApplicationController#append_info_to_payload) rather than applied as
+  # a tag: TaggedLogging would prefix "[request-id] " as plain text before the JSON, breaking
+  # per-line parsing.
+  config.logger = ActiveSupport::TaggedLogging.logger(STDOUT)
+  config.lograge.enabled = true
+  config.lograge.formatter = Lograge::Formatters::Json.new
+  config.lograge.ignore_actions = [ "HealthController#show" ]
+  config.lograge.custom_options = lambda do |event|
+    { request_id: event.payload[:request_id] }
+  end
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
-  # Prevent health checks from clogging up the logs.
+  # Prevent health checks from clogging up the logs. Redundant with lograge.ignore_actions above
+  # (this silences Rails' own "Started GET..." lines; Lograge listens to notifications directly
+  # and isn't affected by it), kept for the other log lines a request still produces.
   config.silence_healthcheck_path = "/up"
 
   # Don't log any deprecations.
