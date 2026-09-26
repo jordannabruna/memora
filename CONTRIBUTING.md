@@ -38,6 +38,27 @@ Merging requires a pull request with four green GitHub Actions checks (`.github/
 
 `bin/ci` is the local equivalent of `lint` + `test`; run it before pushing. Every merge to `main` deploys to production on Render — there's no staging gate.
 
+## Deploying (Render)
+
+One-time setup, entirely in the Render dashboard — nothing here is versioned as a `render.yaml` (see `docs/kickoff.md` §12: free tier by default, minimal moving parts):
+
+1. **Postgres**, free plan, default region. The Solid Stack needs four physical databases (`primary`, `cache`, `queue`, `cable` — see `config/database.yml`), but the free plan gives you one instance. Open the `psql` session Render's dashboard offers and create the other three inside it:
+   ```sql
+   CREATE DATABASE memora_production_cache;
+   CREATE DATABASE memora_production_queue;
+   CREATE DATABASE memora_production_cable;
+   ```
+2. **Web service**, Git-backed, Docker runtime, pointing at this repo's `main`. Same region as the Postgres instance (the Internal Database URL only works within a region).
+3. **Environment variables**, taken from the Postgres instance's Internal Database URL (swap only the database name at the end of each):
+   - `SECRET_KEY_BASE` — generate with `bin/rails secret`
+   - `DATABASE_URL`, `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL`, `CABLE_DATABASE_URL` — one per database created in step 1. A full connection URL overrides every field it specifies (see `.env.example`), so `MEMORA_DATABASE_PASSWORD` isn't needed on Render.
+   - `RAILS_LOG_LEVEL` (optional, defaults to `info`)
+   - No `RAILS_MASTER_KEY` — this project doesn't use Rails credentials.
+4. **Health check path**: `/up` (Settings → Health Checks). It touches the database, not just the boot state.
+5. **Auto-deploy**: On Commit. Migrations run at boot (`bin/docker-entrypoint`, unchanged) rather than in a pre-deploy command, because pre-deploy commands require a paid plan.
+
+Two free-plan realities to plan around, not bugs: the web service spins down after 15 minutes idle (first request after that is slow), and the free Postgres instance expires 30 days after creation (14-day grace period) — recreate it before then, migrating data first if anything worth keeping has accumulated.
+
 ## Mobile-first
 
 Every screen is built and reviewed at 375px width first; every epic's success criterion is validated on a phone. Touch targets should be visibly larger than the element itself, especially for stickers.
