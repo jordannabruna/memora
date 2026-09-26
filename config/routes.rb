@@ -1,9 +1,9 @@
 Rails.application.routes.draw do
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
-  get "up" => "rails/health#show", as: :rails_health_check
+  # Reveal health status on /up: 200 if the app boots and the database is reachable, 503
+  # otherwise. Consumed by Render to decide whether to route traffic to an instance.
+  get "up" => "health#show", as: :rails_health_check
 
   # Component catalog. Development only for now — the target is also-in-production restricted to
   # internal users, but that needs auth (Epic 66) to exist first. See docs/kickoff.md §16.
