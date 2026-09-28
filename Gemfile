@@ -26,6 +26,12 @@ gem "view_component"
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
 
+# Google OAuth 2.0 strategy for OmniAuth [https://github.com/zquestz/omniauth-google-oauth2]
+gem "omniauth-google-oauth2"
+# CSRF protection for OmniAuth's request phase — requires the login button to POST
+# [https://github.com/cookpad/omniauth-rails_csrf_protection]
+gem "omniauth-rails_csrf_protection"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

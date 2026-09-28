@@ -54,6 +54,12 @@ Minimal dependencies: reach for a new gem only when Rails doesn't already solve 
 
 References: Basecamp/37signals conventions, *Layered Design for Ruby on Rails Applications* (Vladimir Dementyev), *Practical Object-Oriented Design in Ruby* (Sandi Metz).
 
+## Code comments
+
+Every new class and public method gets a short doc comment above it, in English, saying what it does and why it exists — this project intentionally diverges from Claude Code's own default of "no comments unless the why is non-obvious." Memora is documented as part of a TCC; the comments are part of that documentation.
+
+Don't cite a story id (`sc-N`) inside a code comment unless the comment records an explicit product/architecture decision made in that story, or explicitly defers something to a specific later story (e.g. "route protection is sc-90"). A comment that would exist regardless of which story wrote it doesn't get one. Commit messages still end with `[sc-N]` per `CONTRIBUTING.md` — that convention is separate and unaffected.
+
 ## Cross-cutting rules every change has to respect
 
 - **`Current.user` is the single point of access** for who's logged in. Every query starts from it (`Current.user.memories.find(params[:id])`).
