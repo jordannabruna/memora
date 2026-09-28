@@ -15,6 +15,8 @@
 #  index_users_on_google_uid  (google_uid) UNIQUE
 #
 
+# A person with a Memora account. Google is the only identity provider — google_uid, not email,
+# is what identifies the same person across logins (see the class method below).
 class User < ApplicationRecord
   validates :email, presence: true
   validates :google_uid, presence: true, uniqueness: true
