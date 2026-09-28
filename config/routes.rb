@@ -13,10 +13,6 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
-  # TEMPORARY — sc-31: manual PostHog verification (Turbo pageview + custom event), removed
-  # right after use.
-  get "posthog-smoke-test" => "posthog_smoke_test#show"
-
   # Defines the root path route ("/")
   root "pages#home"
 end
