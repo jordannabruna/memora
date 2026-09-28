@@ -81,6 +81,9 @@ group :development do
 
   # Component catalog / preview UI for ViewComponent [https://lookbook.build/]
   gem "lookbook"
+
+  # Annotates models with their schema as a comment [https://github.com/ctran/annotate_models]
+  gem "annotate"
 end
 
 group :test do
