@@ -13,6 +13,11 @@ Rails.application.routes.draw do
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # OmniAuth's middleware intercepts POST /auth/:provider itself (the request phase, triggered
+  # by a button_to — omniauth-rails_csrf_protection rejects a GET/link_to here); this route only
+  # handles the callback phase, once Google redirects back.
+  get "auth/:provider/callback" => "sessions#create"
+
   # Defines the root path route ("/")
   root "pages#home"
 end
