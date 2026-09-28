@@ -4,11 +4,14 @@
 <% end %>
 
 <%= button_to "/auth/google_oauth2",
-      class: "h-14 inline-flex items-center justify-center gap-3 w-full bg-white text-[#1f1f1f] border border-[#747775] rounded-2xl px-6 text-base disabled:opacity-60",
+      class: "h-[52px] inline-flex items-center justify-center gap-3 w-full bg-white text-[#1f1f1f] border border-[#747775] rounded-[14px] px-6 text-base disabled:opacity-60",
       style: "font-family: 'Roboto', sans-serif; font-weight: 500",
       data: { "disable-on-submit-target": "button" },
       form: {
         data: {
+          # A real navigation, not a Turbo fetch: the request phase redirects cross-origin to
+          # accounts.google.com, which fetch can't follow (CORS), leaving the button stuck.
+          turbo: false,
           controller: "disable-on-submit",
           action: "submit->disable-on-submit#disable",
           disable_on_submit_loading_label_value: "Entrando…"
@@ -20,5 +23,5 @@
     <path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.2822-1.1168-.2822-1.71s.1023-1.17.2822-1.71V4.9582H.9573C.3477 6.1732 0 7.5477 0 9s.3477 2.8268.9573 4.0418L3.964 10.71z" />
     <path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5814-2.5814C13.4632.8918 11.4259 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.964 7.29C4.6718 5.1627 6.6559 3.5795 9 3.5795z" />
   </svg>
-  <span>Fazer login com o Google</span>
+  <span data-disable-on-submit-target="label">Fazer login com o Google</span>
 <% end %>
