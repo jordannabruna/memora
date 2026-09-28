@@ -6,7 +6,7 @@ This document covers the day-to-day workflow: how a story turns into a merged, d
 
 Work happens one Shortcut story at a time, each a vertical slice with its acceptance criteria written as tasks. A story only moves to Done once every task is checked and the behavior has been confirmed working in production.
 
-- **One branch per story**, named from the story id (Shortcut generates the branch name).
+- **One branch per story**, named `sc-N/slug` (e.g. `sc-81/login-com-google`) — the story id plus a short slug, no username prefix even though Shortcut's own suggested branch name includes one.
 - **No feature flags.** A story ships complete or it doesn't ship.
 - **No long-lived branches.** A branch lives as long as its story is in progress.
 - **Parallel work** on independent stories runs in separate branches, preferably via separate `git worktree` checkouts, rather than switching branches in place.
