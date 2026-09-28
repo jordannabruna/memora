@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# One-off, re-runnable generator for the PWA manifest icons (public/icon-*.png), rasterized from
+# public/icon.svg via ImageMagick. Not part of the build/CI — run locally whenever the source art
+# in public/icon.svg changes.
+#
+# "any" icons are the favicon art as-is (it already has its own rounded-square background,
+# transparent outside it — fine for "any", browsers/launchers show it on their own surface).
+# "maskable" icons scale that same art down within the safe zone Android's launcher mask uses
+# (https://web.dev/articles/maskable-icon), on a full-bleed background so the OS mask can crop
+# freely without cutting into the glyph.
+
+require "fileutils"
+require "tmpdir"
+
+ROOT = File.expand_path("..", __dir__)
+ANY_SVG = File.read(File.join(ROOT, "public/icon.svg"))
+
+MASKABLE_SVG = <<~SVG
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none">
+    <rect width="56" height="56" fill="#C97B2E"></rect>
+    <g transform="translate(28 28) scale(0.85) translate(-28 -28)">
+      <rect x="8" y="16" width="40" height="28" rx="6" fill="white" fill-opacity="0.18"></rect>
+      <rect x="8" y="16" width="40" height="28" rx="6" stroke="white" stroke-width="2.5"></rect>
+      <circle cx="28" cy="30" r="9" fill="white"></circle>
+      <circle cx="28" cy="30" r="6" fill="#C97B2E"></circle>
+      <circle cx="28" cy="30" r="3" fill="white"></circle>
+      <rect x="16" y="10" width="10" height="8" rx="3" fill="white" fill-opacity="0.7"></rect>
+    </g>
+  </svg>
+SVG
+
+TARGETS = [
+  [ "icon-192.png", ANY_SVG, 192 ],
+  [ "icon-512.png", ANY_SVG, 512 ],
+  [ "icon-maskable-192.png", MASKABLE_SVG, 192 ],
+  [ "icon-maskable-512.png", MASKABLE_SVG, 512 ]
+].freeze
+
+# High fixed rasterization density, then resize down — sharper than rasterizing straight at the
+# target size, and identical quality regardless of which size is requested.
+DENSITY = 1600
+
+CONVERT = ENV["CONVERT_BIN"] || "convert"
+abort "ImageMagick's `convert` not found (set CONVERT_BIN)" unless system("which #{CONVERT} > /dev/null 2>&1")
+
+Dir.mktmpdir do |tmp_dir|
+  TARGETS.each do |filename, svg, size|
+    svg_path = File.join(tmp_dir, filename.sub(/\.png\z/, ".svg"))
+    output_path = File.join(ROOT, "public", filename)
+
+    File.write(svg_path, svg)
+
+    system(
+      CONVERT, "-background", "none", "-density", DENSITY.to_s, svg_path,
+      "-resize", "#{size}x#{size}", output_path,
+      exception: true
+    )
+
+    puts "wrote #{filename} (#{size}x#{size})"
+  end
+end
