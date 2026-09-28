@@ -18,6 +18,8 @@ Rails.application.routes.draw do
   # handles the callback phase, once Google redirects back.
   get "auth/:provider/callback" => "sessions#create"
 
+  get "login" => "sessions#new", as: :login
+
   # Defines the root path route ("/")
   root "pages#home"
 end
