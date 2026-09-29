@@ -67,6 +67,40 @@ RSpec.describe "Sessions", type: :request do
     end
   end
 
+  describe "analytics" do
+    before do
+      OmniAuth.config.test_mode = true
+      OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+        provider: "google_oauth2",
+        uid: "108234567890123456789",
+        info: { name: "Ana Souza", email: "ana@example.com", image: "https://lh3.googleusercontent.com/a/photo.jpg" }
+      )
+      allow(Analytics).to receive(:capture)
+    end
+
+    after do
+      OmniAuth.config.mock_auth[:google_oauth2] = nil
+      OmniAuth.config.test_mode = false
+    end
+
+    it "reports account_created and signed_in on the first login" do
+      get "/auth/google_oauth2/callback"
+
+      user = User.last
+      expect(Analytics).to have_received(:capture).with(user, "account_created").once
+      expect(Analytics).to have_received(:capture).with(user, "signed_in").once
+    end
+
+    it "reports only signed_in on a later login" do
+      create(:user, google_uid: "108234567890123456789")
+
+      get "/auth/google_oauth2/callback"
+
+      expect(Analytics).not_to have_received(:capture).with(anything, "account_created")
+      expect(Analytics).to have_received(:capture).with(User.last, "signed_in").once
+    end
+  end
+
   describe "DELETE /session" do
     it "discards the session and sends the user back to the login screen" do
       sign_in_via_google

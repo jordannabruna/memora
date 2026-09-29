@@ -43,6 +43,14 @@
         <rect x="10" y="8" width="8" height="6" rx="2" fill="#E8A83C"></rect>
         <text x="50" y="34" font-family="'Playfair Display', Georgia, serif" font-size="28" font-weight="700" fill="#FAF6EE" letter-spacing="-0.5">memora</text>
       </svg>
+
+      <%# Why the last sign-in attempt didn't go through (Sessions::FailuresController). Sits in the
+          free space under the logo, outside the CTA grid, so no button moves when it shows. %>
+      <% if flash[:alert] %>
+        <p role="status" class="mt-6 font-sans text-sm text-base-100 bg-white/10 border border-white/15 rounded-xl px-4 py-3">
+          <%= flash[:alert] %>
+        </p>
+      <% end %>
     </div>
 
     <div class="mb-10">

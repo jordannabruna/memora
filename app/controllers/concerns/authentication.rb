@@ -21,7 +21,14 @@ module Authentication
   # The single point of access for who's logged in (CLAUDE.md) — every controller and view reads
   # Current.user, never the session directly. nil when signed out.
   def set_current_user
-    Current.user = User.find_by(id: session[:user_id])
+    self.current_user = User.find_by(id: session[:user_id])
+  end
+
+  # Sets Current.user and tags Sentry errors with the same person — by internal id only, never
+  # email or name (config/initializers/sentry.rb keeps send_default_pii off too).
+  def current_user=(user)
+    Current.user = user
+    Sentry.set_user(user ? { id: user.id } : {})
   end
 
   # Sends a signed-out request to the login screen, remembering where it was headed so the
@@ -39,13 +46,13 @@ module Authentication
     return_to = session[:return_to_after_authenticating]
     reset_session
     session[:user_id] = user.id
-    Current.user = user
+    self.current_user = user
     return_to || root_url
   end
 
   # Discards the whole session rather than just the user key, so no state outlives the logout.
   def terminate_session
     reset_session
-    Current.user = nil
+    self.current_user = nil
   end
 end
