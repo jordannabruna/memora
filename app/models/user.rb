@@ -18,6 +18,10 @@
 # A person with a Memora account. Google is the only identity provider — google_uid, not email,
 # is what identifies the same person across logins (see the class method below).
 class User < ApplicationRecord
+  # destroy, not delete_all: the cascade will reach photo attachments, and skipping callbacks
+  # would leave their files billed in the bucket.
+  has_many :memories, dependent: :destroy
+
   validates :email, presence: true
   validates :google_uid, presence: true, uniqueness: true
 
