@@ -43,4 +43,24 @@ RSpec.describe "Login", type: :system do
     expect(page).to have_current_path(root_path)
     expect(User.find_by(google_uid: "108234567890123456789")).to be_present
   end
+
+  it "keeps the primary button in one fixed position, and puts the Google button there on the last slide" do
+    visit login_path
+    primary_top = top_of("[data-onboarding-carousel-target=nextButton]")
+
+    click_button "Próximo"
+    expect(page).to have_text("Cada momento merece ser lembrado.")
+    expect(top_of("[data-onboarding-carousel-target=nextButton]")).to eq(primary_top)
+
+    click_button "Próximo"
+    expect(page).to have_text("Reviva quando quiser.")
+    expect(top_of("[data-onboarding-carousel-target=signInButton]")).to eq(primary_top)
+  end
+
+  private
+
+  # Viewport-relative top edge of the element, in CSS pixels.
+  def top_of(selector)
+    page.evaluate_script("document.querySelector('#{selector}').getBoundingClientRect().top")
+  end
 end
