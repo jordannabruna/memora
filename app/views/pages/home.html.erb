@@ -7,4 +7,7 @@
     <button class="btn btn-primary">Nova memória</button>
     <span data-controller="hello" class="text-sm font-mono text-base-content/50"></span>
   </div>
+
+  <%# Temporary home for sign-out until the profile screen (epic 5) exists. %>
+  <%= button_to "Sair", session_path, method: :delete, class: "btn btn-ghost mt-6" %>
 <% end %>
