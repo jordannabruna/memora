@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Drives the onboarding hero's slide carousel: swaps headline/subtitle/background and updates
 // the dot indicators. Purely client-side — signing in (below the carousel) is a separate action.
 export default class extends Controller {
-  static targets = ["dot", "title", "subtitle", "nextButton", "signInCta", "signInCaption"]
+  static targets = ["dot", "title", "subtitle", "nextButton", "signInCaption", "signInButton"]
   static values = {
     slides: Array,
     index: { type: Number, default: 0 }
@@ -33,13 +33,13 @@ export default class extends Controller {
       dot.style.background = active ? "#C97B2E" : "rgba(255,255,255,0.2)"
     })
 
-    // invisible (not hidden): the CTA block keeps a constant height across slides, so neither
-    // button ever jumps position when the other one appears or disappears.
-    this.nextButtonTarget.classList.toggle("invisible", this.indexValue === this.slidesValue.length - 1)
-
-    this.signInCtaTarget.classList.toggle("invisible", !slide.show_sign_in)
-
-    this.signInCaptionTarget.classList.toggle("hidden", !slide.cta)
-    if (slide.cta) this.signInCaptionTarget.textContent = slide.cta
+    // Only ever invisible, never hidden: the CTA grid keeps every row's space reserved, so no
+    // button jumps position between slides. The last slide has no "Próximo", so the Google
+    // button takes its row instead of sitting below an empty gap.
+    const last = this.indexValue === this.slidesValue.length - 1
+    this.nextButtonTarget.classList.toggle("invisible", last)
+    this.signInCaptionTarget.classList.toggle("invisible", !slide.cta)
+    this.signInButtonTarget.classList.toggle("invisible", !slide.show_sign_in)
+    this.signInButtonTarget.style.gridArea = last ? "1 / 1" : "3 / 1"
   }
 }
