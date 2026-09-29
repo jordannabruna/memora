@@ -17,6 +17,7 @@ Rails.application.routes.draw do
   # by a button_to — omniauth-rails_csrf_protection rejects a GET/link_to here); this route only
   # handles the callback phase, once Google redirects back.
   get "auth/:provider/callback" => "sessions#create"
+  get "auth/failure" => "sessions/failures#show"
 
   get "login" => "sessions#new", as: :login
   resource :session, only: :destroy

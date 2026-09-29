@@ -54,6 +54,8 @@ gem "lograge"
 # Error tracking with stacktrace and context; a no-op without SENTRY_DSN [https://docs.sentry.io/platforms/ruby/guides/rails/]
 gem "sentry-ruby"
 gem "sentry-rails"
+# Product analytics events sent from the server, so an ad blocker can't drop them [https://posthog.com/docs/libraries/ruby]
+gem "posthog-ruby", "~> 3.26", require: "posthog"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

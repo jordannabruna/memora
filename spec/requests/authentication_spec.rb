@@ -36,6 +36,17 @@ RSpec.describe "Authentication", type: :request do
     expect(session.id).not_to eq(session_id_before)
   end
 
+  it "identifies the user to Sentry by internal id only" do
+    allow(Sentry).to receive(:set_user).and_call_original
+
+    sign_in_via_google
+    get root_path
+
+    user = User.last
+    expect(Sentry).to have_received(:set_user).with({ id: user.id }).at_least(:once)
+    expect(Sentry).not_to have_received(:set_user).with(hash_including(:email))
+  end
+
   it "treats a session pointing at a deleted account as signed out" do
     sign_in_via_google
     User.destroy_all
