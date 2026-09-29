@@ -19,6 +19,7 @@ Rails.application.routes.draw do
   get "auth/:provider/callback" => "sessions#create"
 
   get "login" => "sessions#new", as: :login
+  resource :session, only: :destroy
 
   # Defines the root path route ("/")
   root "pages#home"

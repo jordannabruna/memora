@@ -67,21 +67,18 @@ RSpec.describe "Sessions", type: :request do
     end
   end
 
-  private
+  describe "DELETE /session" do
+    it "discards the session and sends the user back to the login screen" do
+      sign_in_via_google
 
-  # Drives the same OmniAuth test-mode callback the other examples exercise, just to get a
-  # real, cookie-backed session going before testing what "already signed in" sees.
-  def sign_in_via_google(google_uid:)
-    OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-      provider: "google_oauth2",
-      uid: google_uid,
-      info: { name: "Ana Souza", email: "ana@example.com", image: "https://lh3.googleusercontent.com/a/photo.jpg" }
-    )
+      delete session_path
 
-    get "/auth/google_oauth2/callback"
-  ensure
-    OmniAuth.config.mock_auth[:google_oauth2] = nil
-    OmniAuth.config.test_mode = false
+      expect(response).to redirect_to(login_path)
+      expect(response).to have_http_status(:see_other)
+      expect(session[:user_id]).to be_nil
+
+      get root_path
+      expect(response).to redirect_to(login_path)
+    end
   end
 end
