@@ -90,8 +90,9 @@ group :development do
   # Component catalog / preview UI for ViewComponent [https://lookbook.build/]
   gem "lookbook"
 
-  # Annotates models with their schema as a comment [https://github.com/ctran/annotate_models]
-  gem "annotate"
+  # Annotates models, specs and factories with their schema as a comment. annotaterb, not the
+  # original annotate gem, which references Fixnum and breaks on Ruby 3.4 [https://github.com/drwl/annotaterb]
+  gem "annotaterb"
 end
 
 group :test do

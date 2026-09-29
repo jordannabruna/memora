@@ -2,11 +2,11 @@
 #
 # Table name: users
 #
-#  id         :integer          not null, primary key
-#  name       :string
+#  id         :bigint           not null, primary key
+#  avatar_url :string
 #  email      :string           not null
 #  google_uid :string           not null
-#  avatar_url :string
+#  name       :string
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
