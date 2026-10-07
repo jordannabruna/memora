@@ -2,11 +2,11 @@
 #
 # Table name: users
 #
-#  id         :integer          not null, primary key
-#  name       :string
+#  id         :bigint           not null, primary key
+#  avatar_url :string
 #  email      :string           not null
 #  google_uid :string           not null
-#  avatar_url :string
+#  name       :string
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
@@ -34,5 +34,12 @@ RSpec.describe User, type: :model do
     existing = create(:user)
 
     expect(build(:user, google_uid: existing.google_uid)).not_to be_valid
+  end
+
+  it "destroys its memories, and their albums, with it" do
+    user = create(:user)
+    create_list(:memory, 2, user: user)
+
+    expect { user.destroy }.to change(Memory, :count).by(-2).and change(Album, :count).by(-2)
   end
 end
