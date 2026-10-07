@@ -6,7 +6,10 @@
   <%= render "layouts/head" %>
 
   <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+    <%# The prototype only designs the product for a phone, so on a wider screen the content keeps
+        a phone's width, centered. No padding here: a screen with a full-bleed hero (the memory
+        detail) needs the edges, so each view spaces itself. %>
+    <main class="w-full max-w-[430px] mx-auto min-h-dvh">
       <%= yield %>
     </main>
   </body>

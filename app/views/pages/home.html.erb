@@ -1,13 +1,15 @@
-<%= render(CardComponent.new(title: "Memora")) do %>
-  <p class="text-base-content/70 mb-6">
-    Tailwind, daisyUI e Hotwire configurados com o tema do protótipo.
-  </p>
+<div class="px-5 pt-28">
+  <%= render(CardComponent.new(title: "Memora")) do %>
+    <p class="text-base-content/70 mb-6">
+      Tailwind, daisyUI e Hotwire configurados com o tema do protótipo.
+    </p>
 
-  <div class="flex items-center gap-4">
-    <button class="btn btn-primary">Nova memória</button>
-    <span data-controller="hello" class="text-sm font-mono text-base-content/50"></span>
-  </div>
+    <div class="flex items-center gap-4">
+      <%= link_to "Nova memória", new_memory_path, class: "btn btn-primary" %>
+      <span data-controller="hello" class="text-sm font-mono text-base-content/50"></span>
+    </div>
 
-  <%# Temporary home for sign-out until the profile screen (epic 5) exists. %>
-  <%= button_to "Sair", session_path, method: :delete, class: "btn btn-ghost mt-6" %>
-<% end %>
+    <%# Temporary home for sign-out until the profile screen (epic 5) exists. %>
+    <%= button_to "Sair", session_path, method: :delete, class: "btn btn-ghost mt-6" %>
+  <% end %>
+</div>

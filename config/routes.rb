@@ -22,6 +22,10 @@ Rails.application.routes.draw do
   get "login" => "sessions#new", as: :login
   resource :session, only: :destroy
 
+  # Listing, editing and deleting arrive with the timeline epic; until then a memory is only
+  # reachable by its own URL.
+  resources :memories, only: %i[new create show]
+
   # Defines the root path route ("/")
   root "pages#home"
 end
