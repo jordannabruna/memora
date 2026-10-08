@@ -26,6 +26,10 @@ Rails.application.routes.draw do
   # reachable by its own URL.
   resources :memories, only: %i[new create show]
 
+  # Temporary: proves the direct upload reaches the bucket in production. Removed once sc-127 is
+  # validated.
+  resource :storage_check, only: %i[show create]
+
   # Defines the root path route ("/")
   root "pages#home"
 end

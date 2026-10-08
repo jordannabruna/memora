@@ -49,6 +49,9 @@ gem "thruster", require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 1.2"
 
+# Amazon S3 as the Active Storage service in production [https://guides.rubyonrails.org/active_storage_overview.html#s3-service-amazon-s3-and-s3-compatible-apis]
+gem "aws-sdk-s3", require: false
+
 # One JSON line per request in production, instead of Rails' multi-line default [https://github.com/roidrage/lograge]
 gem "lograge"
 # Error tracking with stacktrace and context; a no-op without SENTRY_DSN [https://docs.sentry.io/platforms/ruby/guides/rails/]
