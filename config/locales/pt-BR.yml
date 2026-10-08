@@ -1,0 +1,26 @@
+# The app's own locale. Only the keys the product actually renders — anything missing falls back
+# to Rails' built-in English (config.i18n.fallbacks in config/application.rb).
+pt-BR:
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      # The prototype's date style, e.g. "12 jul 2026".
+      short_with_year: "%-d %b %Y"
+    day_names: [domingo, segunda-feira, terça-feira, quarta-feira, quinta-feira, sexta-feira, sábado]
+    abbr_day_names: [dom, seg, ter, qua, qui, sex, sáb]
+    month_names: [~, janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]
+    abbr_month_names: [~, jan, fev, mar, abr, mai, jun, jul, ago, set, out, nov, dez]
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      blank: "não pode ficar em branco"
+  activerecord:
+    models:
+      memory: "Memória"
+      album: "Álbum"
+    attributes:
+      memory:
+        title: "Título"
+        description: "Descrição"
+        happened_on: "Data"
+        location: "Local"

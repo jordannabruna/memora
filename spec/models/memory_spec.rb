@@ -31,8 +31,19 @@ RSpec.describe Memory, type: :model do
     expect(build(:memory, title: "")).not_to be_valid
   end
 
-  it "requires the date it happened on" do
-    expect(build(:memory, happened_on: nil)).not_to be_valid
+  it "defaults the date it happened on to today when none is given" do
+    memory = build(:memory, happened_on: nil)
+
+    expect(memory).to be_valid
+    expect(memory.happened_on).to eq(Date.current)
+  end
+
+  it "keeps the date it happened on when one is given" do
+    memory = build(:memory, happened_on: Date.new(2026, 7, 12))
+
+    memory.valid?
+
+    expect(memory.happened_on).to eq(Date.new(2026, 7, 12))
   end
 
   it "belongs to a user" do

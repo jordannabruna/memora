@@ -36,6 +36,12 @@ module Memora
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # The product speaks Portuguese: dates and validation messages come from
+    # config/locales/pt-BR.yml. That file only translates what the app renders, so everything
+    # else falls back to Rails' built-in English instead of raising or showing a missing key.
+    config.i18n.default_locale = :"pt-BR"
+    config.i18n.fallbacks = [ :en ]
+
     # Don't generate system test files.
     config.generators.system_tests = nil
 
