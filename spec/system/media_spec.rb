@@ -1,0 +1,83 @@
+require "rails_helper"
+
+RSpec.describe "Media", type: :system do
+  let(:memory) { create(:memory, user: User.last) }
+  let(:photo) { Rails.root.join("spec/fixtures/files/photo.jpg") }
+  let(:another_photo) { Rails.root.join("spec/fixtures/files/photo.png") }
+
+  before do
+    OmniAuth.config.test_mode = true
+    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+      provider: "google_oauth2",
+      uid: "108234567890123456789",
+      info: { name: "Ana Souza", email: "ana@example.com", image: "https://lh3.googleusercontent.com/a/photo.jpg" }
+    )
+
+    visit root_path
+    click_button "Fazer login com o Google"
+    expect(page).to have_current_path(root_path)
+  end
+
+  after do
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+    OmniAuth.config.test_mode = false
+  end
+
+  it "adds photos from the gallery to an empty album, and they are still there on a later visit" do
+    visit memory_path(memory)
+    expect(page).to have_text("Seu álbum está esperando as fotos.")
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+
+    expect(page).to have_text("2 fotos adicionadas.")
+    expect(page).to have_text(/fotos \(2\)/i)
+    expect(page).to have_css("ul img", count: 2)
+    expect(page).not_to have_text("Seu álbum está esperando as fotos.")
+
+    visit memory_path(memory)
+
+    expect(page).to have_css("ul img", count: 2)
+    expect(page).to have_text("Escolher da galeria")
+  end
+
+  it "adds a photo taken with the camera to an album that already has some" do
+    create(:media, album: memory.album)
+    visit memory_path(memory)
+
+    attach_file "media_files_camera", photo, make_visible: true
+
+    expect(page).to have_text("1 foto adicionada.")
+    expect(page).to have_text(/fotos \(2\)/i)
+  end
+
+  it "stops a file that isn't an image before any upload starts" do
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", Rails.root.join("Gemfile"), make_visible: true
+
+    expect(page).to have_text("“Gemfile” não é uma imagem JPEG, PNG ou WebP.")
+    expect(ActiveStorage::Blob.count).to eq(0)
+  end
+
+  it "stops an image over 15MB before any upload starts" do
+    huge = Rails.root.join("tmp/huge-#{SecureRandom.hex(4)}.jpg")
+    File.open(huge, "wb") { |file| file.truncate(15.megabytes + 1) }
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", huge, make_visible: true
+
+    expect(page).to have_text("tem mais de 15 MB.")
+    expect(ActiveStorage::Blob.count).to eq(0)
+  ensure
+    FileUtils.rm_f(huge)
+  end
+
+  it "stops a selection of more than 10 photos before any upload starts" do
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", Array.new(11) { photo }, make_visible: true
+
+    expect(page).to have_text("Envie até 10 fotos por vez. Você escolheu 11.")
+    expect(ActiveStorage::Blob.count).to eq(0)
+  end
+end

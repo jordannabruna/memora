@@ -1,0 +1,102 @@
+require "rails_helper"
+
+RSpec.describe "Media", type: :request do
+  include ActiveJob::TestHelper
+
+  let(:user) { User.find_by!(google_uid: "108234567890123456789") }
+  let(:memory) { create(:memory, user:) }
+
+  describe "POST /memories/:memory_id/media" do
+    it "redirects to the login screen when signed out" do
+      post memory_media_index_path(create(:memory)), params: { media: { files: [ uploaded_blob.signed_id ] } }
+
+      expect(response).to redirect_to(login_path)
+      expect(Media.count).to eq(0)
+    end
+
+    context "when signed in" do
+      before do
+        sign_in_via_google
+        allow(Analytics).to receive(:capture)
+      end
+
+      it "adds the uploaded photos to the album and returns to the memory" do
+        blobs = [ uploaded_blob, uploaded_blob("photo.png", content_type: "image/png") ]
+
+        # The empty string is the file field the person didn't use (gallery or camera).
+        post memory_media_index_path(memory), params: { media: { files: [ "", *blobs.map(&:signed_id) ] } }
+
+        expect(memory.album.media.map { |photo| photo.file.blob }).to eq(blobs)
+        expect(response).to redirect_to(memory_path(memory))
+        follow_redirect!
+        expect(response.body).to include("2 fotos adicionadas.")
+        expect(response.body).to include("Fotos (2)")
+      end
+
+      it "shows the photos on any later visit, always through the variant" do
+        photo = create(:media, album: memory.album)
+
+        get memory_path(memory)
+
+        expect(response.body).to include("Fotos (1)")
+        expect(response.body).to include("/rails/active_storage/representations/")
+        expect(response.body).not_to include(rails_blob_path(photo.file, only_path: true))
+        expect(response.body).not_to include("Seu álbum está esperando as fotos.")
+      end
+
+      it "responds 404, adding nothing, for another user's memory" do
+        other_memory = create(:memory)
+
+        post memory_media_index_path(other_memory), params: { media: { files: [ uploaded_blob.signed_id ] } }
+
+        expect(response).to have_http_status(:not_found)
+        expect(other_memory.album.media).to be_empty
+      end
+
+      it "tells which file was refused and removes it from the storage service" do
+        refused = uploaded_blob("not_an_image.jpg", filename: "documento.pdf", content_type: "application/pdf")
+
+        perform_enqueued_jobs do
+          post memory_media_index_path(memory), params: { media: { files: [ uploaded_blob.signed_id, refused.signed_id ] } }
+        end
+        follow_redirect!
+
+        expect(memory.album.media.count).to eq(1)
+        expect(response.body).to include("1 foto adicionada.")
+        expect(response.body).to include("documento.pdf: não é uma imagem JPEG, PNG ou WebP")
+        expect(ActiveStorage::Blob.exists?(refused.id)).to be(false)
+      end
+
+      it "refuses an upload of more than 10 photos" do
+        blobs = Array.new(11) { uploaded_blob }
+
+        post memory_media_index_path(memory), params: { media: { files: blobs.map(&:signed_id) } }
+        follow_redirect!
+
+        expect(memory.album.media).to be_empty
+        expect(response.body).to include("o limite é de 10 fotos por envio")
+      end
+
+      it "ignores an id that isn't a file of this app" do
+        post memory_media_index_path(memory), params: { media: { files: [ "forged", uploaded_blob.signed_id ] } }
+
+        expect(memory.album.media.count).to eq(1)
+      end
+
+      it "reports first_photo_added only for the upload that put the first photo in" do
+        post memory_media_index_path(memory), params: { media: { files: [ uploaded_blob.signed_id ] } }
+        post memory_media_index_path(memory), params: { media: { files: [ uploaded_blob.signed_id ] } }
+
+        expect(Analytics).to have_received(:capture).with(user, "first_photo_added").once
+      end
+
+      it "doesn't report first_photo_added when every file was refused" do
+        refused = uploaded_blob("not_an_image.jpg", filename: "documento.pdf", content_type: "application/pdf")
+
+        post memory_media_index_path(memory), params: { media: { files: [ refused.signed_id ] } }
+
+        expect(Analytics).not_to have_received(:capture).with(anything, "first_photo_added")
+      end
+    end
+  end
+end

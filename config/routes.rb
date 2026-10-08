@@ -24,7 +24,10 @@ Rails.application.routes.draw do
 
   # Listing, editing and deleting arrive with the timeline epic; until then a memory is only
   # reachable by its own URL.
-  resources :memories, only: %i[new create show]
+  resources :memories, only: %i[new create show] do
+    # Photos are added to the memory's album; reordering and removing them come later.
+    resources :media, only: :create
+  end
 
   # Defines the root path route ("/")
   root "pages#home"

@@ -2,6 +2,9 @@
 # Current.user.memories, so another user's memory raises RecordNotFound and answers 404 — never
 # 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
+  # Everything rendering a photo's variant touches: attachment, blob and its variant records.
+  PHOTO_FILES = { file_attachment: { blob: { variant_records: { image_attachment: :blob } } } }.freeze
+
   # The creation form. The date starts as today so saving takes nothing but a title.
   def new
     @memory = Current.user.memories.new(happened_on: Date.current)
@@ -20,9 +23,10 @@ class MemoriesController < ApplicationController
     end
   end
 
-  # The detail screen: the memory's data and its album, empty or not.
+  # The detail screen: the memory's data and its album, empty or not. Photos come with their
+  # files and already-generated variants in the same load, so the grid costs no query per photo.
   def show
-    @memory = Current.user.memories.includes(:album).find(params[:id])
+    @memory = Current.user.memories.includes(album: { media: PHOTO_FILES }).find(params[:id])
   end
 
   private

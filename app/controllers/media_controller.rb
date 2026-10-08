@@ -1,0 +1,28 @@
+# Adding photos to a memory's album. Reached through Current.user.memories, so another user's
+# memory answers 404 and nobody can put photos in an album that isn't theirs.
+class MediaController < ApplicationController
+  # Receives the signed ids the browser got after uploading each file straight to the storage
+  # service and hands them to the album, which decides what gets in. Reports first_photo_added
+  # on its own event: the gap since memory_created is a product metric.
+  def create
+    memory = Current.user.memories.find(params[:memory_id])
+    result = memory.album.add_media(uploaded_blobs)
+
+    Analytics.capture(Current.user, "first_photo_added") if result.first_photo
+
+    redirect_to memory, flash: {
+      notice: (t(".added", count: result.added.size) if result.added.any?),
+      rejected_files: result.rejected.map { |rejection| "#{rejection.filename}: #{rejection.reason}" }.presence
+    }.compact
+  end
+
+  private
+
+  # The uploaded files, in the order sent. Each file field left empty arrives as a blank string,
+  # and an id that doesn't verify is simply not a file of this app.
+  def uploaded_blobs
+    params.expect(media: { files: [] })[:files].compact_blank.filter_map do |signed_id|
+      ActiveStorage::Blob.find_signed(signed_id)
+    end
+  end
+end

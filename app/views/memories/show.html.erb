@@ -3,8 +3,12 @@
 <%# The prototype's detail screen. Favorite, share, category, "Editar álbum" and "Apagar memória"
     belong to later epics and are left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
-  <%# Until the album has a cover photo, the hero is one of the prototype's gradients. %>
-  <div class="relative w-full h-[300px] shrink-0" style="background: <%= memory_hero_gradient(@memory) %>">
+  <%# The cover photo once the album has one; until then, one of the prototype's gradients.
+      Always the variant, never the original — the original carries the EXIF geolocation. %>
+  <% album = @memory.album %>
+  <% cover = album.cover %>
+  <div class="relative w-full h-[300px] shrink-0 bg-cover bg-center"
+       style="<%= cover ? "background-image: url('#{url_for(cover.file.variant(:grid))}')" : "background: #{memory_hero_gradient(@memory)}" %>">
     <div class="absolute inset-0" style="background: linear-gradient(to bottom,rgba(28,20,16,0.35) 0%,rgba(28,20,16,0) 40%,rgba(28,20,16,0.65) 100%)"></div>
 
     <%# 44px touch target around the prototype's 36px glass button. %>
@@ -26,6 +30,18 @@
       <p role="status" class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3">
         <%= notice %>
       </p>
+    <% end %>
+
+    <%# Files of the last upload that didn't become photos, each with its reason. %>
+    <% if flash[:rejected_files] %>
+      <div role="alert" class="font-sans text-sm text-error bg-[#FAE8E4] rounded-xl px-4 py-3">
+        <p class="font-semibold">Não foi possível adicionar:</p>
+        <ul class="mt-1 list-disc pl-5 break-words">
+          <% flash[:rejected_files].each do |rejected| %>
+            <li><%= rejected %></li>
+          <% end %>
+        </ul>
+      </div>
     <% end %>
 
     <div class="flex flex-wrap gap-x-5 gap-y-2">
@@ -57,8 +73,28 @@
     <% end %>
 
     <section>
-      <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-2.5">Fotos</h2>
-      <%= render(EmptyAlbumComponent.new) %>
+      <% if album.media.empty? %>
+        <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-2.5">Fotos</h2>
+        <%= render(EmptyAlbumComponent.new) do |empty_album| %>
+          <% empty_album.with_action { render(PhotoUploadComponent.new(memory: @memory)) } %>
+        <% end %>
+      <% else %>
+        <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-2.5">
+          Fotos (<%= album.media.size %>)
+        </h2>
+
+        <%# The album's default layout: two columns, in upload order. %>
+        <ul class="grid grid-cols-2 gap-1.5 mb-4">
+          <% album.media.each do |photo| %>
+            <li class="aspect-square rounded-lg overflow-hidden bg-base-200">
+              <%= image_tag photo.file.variant(:grid), alt: "Foto #{photo.position} de #{@memory.title}",
+                    loading: "lazy", class: "w-full h-full object-cover" %>
+            </li>
+          <% end %>
+        </ul>
+
+        <%= render(PhotoUploadComponent.new(memory: @memory)) %>
+      <% end %>
     </section>
   </div>
 </div>
