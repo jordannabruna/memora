@@ -21,8 +21,14 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Store uploaded files on Amazon S3 (see config/storage.yml). Render's disk is ephemeral, so
+  # anything kept locally would vanish on the next deploy.
+  #
+  # The image build boots the app once to precompile assets (SECRET_KEY_BASE_DUMMY, see the
+  # Dockerfile) with no AWS variables around, and the S3 client refuses to start without a
+  # region — so the build alone uses the disk service. A running app missing those variables
+  # still fails at boot, loudly, instead of quietly writing to a disk that gets wiped.
+  config.active_storage.service = ENV["SECRET_KEY_BASE_DUMMY"] ? :local : :amazon
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   config.assume_ssl = true
