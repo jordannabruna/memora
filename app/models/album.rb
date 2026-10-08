@@ -25,7 +25,18 @@
 # attribute is presentation — grid layout, filter, brightness/contrast/saturation — and starts at
 # its neutral database default. Editing them is epic 219's job.
 class Album < ApplicationRecord
+  # What came of one upload: the photos that got in, the files that were refused (each with the
+  # reason, for the person to read) and whether this upload put the album's first photo in.
+  UploadResult = Data.define(:added, :rejected, :first_photo)
+
+  # A file of an upload that didn't become a photo, and why.
+  Rejection = Data.define(:filename, :reason)
+
   belongs_to :memory
+
+  # destroy, not delete_all: each photo has a file in the bucket, and skipping callbacks would
+  # leave it there, billed.
+  has_many :media, -> { order(:position) }, dependent: :destroy
 
   # How the photos are arranged in the album's grid.
   enum :layout, { two_columns: "two_columns", highlight_mosaic: "highlight_mosaic", single_strip: "single_strip" },
@@ -36,4 +47,48 @@ class Album < ApplicationRecord
   # collides with Active Record's own method (docs/kickoff.md, known gotchas).
   enum :filter, { original: "original", black_and_white: "black_and_white", sepia: "sepia" },
     prefix: true, validate: true
+
+  # The photo that represents the album (the first one uploaded, by default). nil while empty.
+  def cover
+    media.find(&:cover)
+  end
+
+  # Turns one upload — blobs already sitting in the storage service — into photos, in the order
+  # received. A refused file doesn't take the others down with it: the valid ones get in and the
+  # refused blob is purged, so nothing is left orphaned and billed in the bucket. More files than
+  # one upload allows refuses the whole batch. Locked, so two uploads at once can't hand out the
+  # same position or two covers.
+  def add_media(blobs)
+    return reject_all(blobs, :too_many) if blobs.size > Media::MAX_FILES_PER_UPLOAD
+
+    with_lock do
+      was_empty = media.none?
+      added, rejected = [], []
+
+      blobs.each do |blob|
+        photo = Media.new(album: self, file: blob)
+
+        if photo.save
+          added << photo
+        else
+          rejected << Rejection.new(filename: blob.filename.to_s, reason: photo.errors[:file].first)
+          blob.purge_later
+        end
+      end
+
+      media.reset
+      UploadResult.new(added:, rejected:, first_photo: was_empty && added.any?)
+    end
+  end
+
+  private
+
+  # Refuses every file of an upload for the same reason, purging them all.
+  def reject_all(blobs, error)
+    reason = Media.new.errors.generate_message(:file, error, count: Media::MAX_FILES_PER_UPLOAD)
+    rejected = blobs.map { |blob| Rejection.new(filename: blob.filename.to_s, reason:) }
+    blobs.each(&:purge_later)
+
+    UploadResult.new(added: [], rejected:, first_photo: false)
+  end
 end

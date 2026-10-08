@@ -18,9 +18,26 @@ pt-BR:
     models:
       memory: "Memória"
       album: "Álbum"
+      media: "Foto"
+    errors:
+      models:
+        media:
+          attributes:
+            file:
+              blank: "não foi enviado"
+              content_type: "não é uma imagem JPEG, PNG ou WebP"
+              too_large: "tem mais de 15 MB"
+              too_many: "o limite é de %{count} fotos por envio"
     attributes:
       memory:
         title: "Título"
         description: "Descrição"
         happened_on: "Data"
         location: "Local"
+      media:
+        file: "Arquivo"
+  media:
+    create:
+      added:
+        one: "1 foto adicionada."
+        other: "%{count} fotos adicionadas."
