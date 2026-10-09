@@ -111,6 +111,26 @@ RSpec.describe "Media", type: :system do
     expect(page).to have_text("2 fotos adicionadas.")
   end
 
+  it "offers to add the uploaded photos again when the request that adds them fails" do
+    outage = { active: true }
+    allow_any_instance_of(MediaController).to receive(:create).and_wrap_original do |original, *arguments|
+      outage[:active] ? original.receiver.head(:bad_gateway) : original.call(*arguments)
+    end
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+
+    expect(page).to have_text("não foi possível adicioná-las ao álbum")
+    expect(memory.album.media.count).to eq(0)
+    uploaded = ActiveStorage::Blob.pluck(:id)
+
+    outage[:active] = false
+    click_button "Adicionar 2 fotos"
+
+    expect(page).to have_text("2 fotos adicionadas.")
+    expect(memory.album.media.map { |photo| photo.file.blob.id }).to match_array(uploaded)
+  end
+
   it "stops a file that isn't an image before any upload starts" do
     visit memory_path(memory)
 
