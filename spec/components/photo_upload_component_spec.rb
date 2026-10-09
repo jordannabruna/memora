@@ -26,4 +26,15 @@ RSpec.describe PhotoUploadComponent, type: :component do
     expect(form["data-photo-upload-max-files-value"]).to eq("10")
     expect(form["data-photo-upload-max-file-size-value"]).to eq(15.megabytes.to_s)
   end
+
+  it "carries the row each file gets while uploading, with a way to try a failed one again" do
+    row = Capybara.string(rendered_content[%r{<template[^>]*>(.*)</template>}m, 1])
+
+    expect(row).to have_css("li progress[max='100']")
+    expect(row).to have_button("Tentar de novo", visible: :all)
+  end
+
+  it "keeps the button for a partly failed batch hidden until it is needed" do
+    expect(page).to have_css("button[hidden]", text: "Adicionar fotos", visible: :all)
+  end
 end

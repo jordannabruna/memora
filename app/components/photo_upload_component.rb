@@ -1,7 +1,11 @@
 # The two ways of adding photos to a memory's album — picking from the gallery or taking one
-# now — as one form that uploads straight from the browser to the storage service. Two buttons
+# now — as one form whose files go straight from the browser to the storage service. Two buttons
 # rather than one because that is what behaves the same on Android and iPhone: a single file
 # field leaves it to each system whether the camera is offered at all.
+#
+# The sending itself belongs to the photo-upload Stimulus controller: one upload per file, each
+# with its own progress row, so a large batch on a slow connection shows which file is slow and
+# which one failed instead of looking stuck.
 class PhotoUploadComponent < ViewComponent::Base
   def initialize(memory:)
     @memory = memory

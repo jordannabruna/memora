@@ -50,6 +50,67 @@ RSpec.describe "Media", type: :system do
     expect(page).to have_text(/fotos \(2\)/i)
   end
 
+  it "keeps going when one file fails, and adds the ones that uploaded" do
+    refuse_upload_of("photo.png")
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+
+    within("li", text: "photo.jpg") { expect(page).to have_text("Enviada") }
+    within("li", text: "photo.png") do
+      expect(page).to have_text("Não foi possível enviar.")
+      expect(page).to have_button("Tentar de novo")
+    end
+    expect(page).to have_field("media_files_gallery", type: "file", disabled: true, visible: :all)
+
+    click_button "Adicionar 1 foto"
+
+    expect(page).to have_text("1 foto adicionada.")
+    expect(page).to have_css("ul img", count: 1)
+    expect(memory.album.media.count).to eq(1)
+  end
+
+  it "sends a failed file again on its own and then adds the whole batch" do
+    refusal = refuse_upload_of("photo.png")
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+    expect(page).to have_button("Tentar de novo")
+
+    refusal[:active] = false
+    click_button "Tentar de novo"
+
+    expect(page).to have_text("2 fotos adicionadas.")
+    expect(page).to have_css("ul img", count: 2)
+  end
+
+  it "lets the person choose again when every file failed" do
+    refuse_upload_of("photo.jpg")
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", photo, make_visible: true
+
+    expect(page).to have_text("Não foi possível enviar.")
+    expect(page).to have_no_button("Adicionar 1 foto")
+    expect(page).to have_field("media_files_gallery", type: "file", disabled: false, visible: :all)
+  end
+
+  it "shows each file's progress and locks the buttons while uploads are on their way" do
+    gate = hold_uploads
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+
+    within("li", text: "photo.jpg") { expect(page).to have_css("progress").and have_text("Enviando…") }
+    within("li", text: "photo.png") { expect(page).to have_css("progress").and have_text("Enviando…") }
+    expect(page).to have_field("media_files_gallery", type: "file", disabled: true, visible: :all)
+    expect(page).to have_field("media_files_camera", type: "file", disabled: true, visible: :all)
+
+    2.times { gate << :go }
+
+    expect(page).to have_text("2 fotos adicionadas.")
+  end
+
   it "stops a file that isn't an image before any upload starts" do
     visit memory_path(memory)
 
@@ -79,5 +140,33 @@ RSpec.describe "Media", type: :system do
 
     expect(page).to have_text("Envie até 10 fotos por vez. Você escolheu 11.")
     expect(ActiveStorage::Blob.count).to eq(0)
+  end
+
+  # Makes the app refuse to register one file for direct upload — to the browser, an upload that
+  # failed. Answers 404 instead of raising a server error Capybara would re-raise in the example.
+  # Returns a switch: set [:active] to false and the next attempt goes through.
+  def refuse_upload_of(filename)
+    refusal = { active: true }
+
+    allow(ActiveStorage::Blob).to receive(:create_before_direct_upload!).and_wrap_original do |original, **attributes|
+      raise ActiveRecord::RecordNotFound if refusal[:active] && attributes[:filename] == filename
+
+      original.call(**attributes)
+    end
+
+    refusal
+  end
+
+  # Keeps every upload waiting at its first step until the example pushes to the returned queue,
+  # once per file — the only way to look at the screen while tiny fixture files are in flight.
+  def hold_uploads
+    gate = Queue.new
+
+    allow(ActiveStorage::Blob).to receive(:create_before_direct_upload!).and_wrap_original do |original, **attributes|
+      gate.pop
+      original.call(**attributes)
+    end
+
+    gate
   end
 end
