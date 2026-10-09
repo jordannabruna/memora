@@ -51,7 +51,8 @@ One-time setup, entirely in the Render dashboard — nothing here is versioned a
 2. **Web service**, Git-backed, Docker runtime, pointing at this repo's `main`. Same region as the Postgres instance (the Internal Database URL only works within a region).
 3. **Environment variables**, taken from the Postgres instance's Internal Database URL (swap only the database name at the end of each):
    - `SECRET_KEY_BASE` — generate with `bin/rails secret`
-   - `DATABASE_URL`, `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL`, `CABLE_DATABASE_URL` — one per database created in step 1. A full connection URL overrides every field it specifies (see `.env.example`), so `MEMORA_DATABASE_PASSWORD` isn't needed on Render.
+   - `DATABASE_URL`, `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL`, `CABLE_DATABASE_URL` — one per database created in step 1. A full connection URL overrides every field it specifies (see `.env.example`), so `MEMORA_DATABASE_PASSWORD` isn't needed on Render. The four must end in different database names: pointed at the same database, `db:prepare` finds it already initialized and never loads the Solid Stack tables, and the first enqueued job fails with `relation "solid_queue_jobs" does not exist`.
+   - `SOLID_QUEUE_IN_PUMA=1` — runs the Solid Queue supervisor inside Puma (`config/puma.rb`), since the free plan has no separate worker service. Without it jobs are enqueued and never run: no file analysis, no purge of deleted files from the bucket.
    - `RAILS_LOG_LEVEL` (optional, defaults to `info`)
    - No `RAILS_MASTER_KEY` — this project doesn't use Rails credentials.
 4. **Health check path**: `/up` (Settings → Health Checks). It touches the database, not just the boot state.
