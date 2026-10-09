@@ -19,6 +19,7 @@ export default class extends Controller {
   connect() {
     this.uploads = []
     this.submitted = false
+    this.attachFailed = false
   }
 
   // Checks the selection against the upload limits before anything leaves the phone — with
@@ -56,6 +57,18 @@ export default class extends Controller {
   // Adds the photos that did upload, leaving the failed ones behind.
   submitUploaded() {
     this.submit()
+  }
+
+  // The request that adds the uploaded photos to the album came back. When it didn't work — the
+  // connection dropped, or the server was out — the files are already in the storage service, so
+  // nothing is sent again: the person just gets the button to ask once more.
+  submitEnded(event) {
+    if (event.detail.success) return
+
+    this.submitted = false
+    this.attachFailed = true
+    this.show("As fotos foram enviadas, mas não foi possível adicioná-las ao álbum. Tente de novo.")
+    this.refresh()
   }
 
   // Starts as many waiting uploads as there is room for, then brings the form up to date.
@@ -111,7 +124,7 @@ export default class extends Controller {
     const done = this.uploads.filter((upload) => upload.state === "done").length
     const failed = this.uploads.some((upload) => upload.state === "failed")
 
-    if (!busy && !failed && done > 0) {
+    if (!busy && !failed && !this.attachFailed && done > 0) {
       this.submit()
       return
     }
@@ -119,7 +132,7 @@ export default class extends Controller {
     // Choosing again is only open when no uploaded photo is waiting to be added, so one batch
     // never grows past the limit the server accepts.
     this.lock(busy || done > 0)
-    this.submitTarget.hidden = !(failed && done > 0)
+    this.submitTarget.hidden = !((failed || this.attachFailed) && done > 0)
     this.submitTarget.disabled = busy
     this.submitTarget.textContent = done === 1 ? "Adicionar 1 foto" : `Adicionar ${done} fotos`
   }
@@ -128,7 +141,9 @@ export default class extends Controller {
   submit() {
     if (this.submitted) return
     this.submitted = true
+    this.errorTarget.hidden = true
 
+    this.element.querySelectorAll("input[type=hidden][name='media[files][]']").forEach((field) => field.remove())
     this.uploads.filter((upload) => upload.state === "done").forEach((upload) => {
       const field = document.createElement("input")
       field.type = "hidden"

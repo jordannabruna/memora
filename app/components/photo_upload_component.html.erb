@@ -5,6 +5,7 @@
 <%= form_with url: memory_media_index_path(@memory),
       data: {
         controller: "photo-upload",
+        action: "turbo:submit-end->photo-upload#submitEnded",
         **limits
       } do %>
   <div data-photo-upload-target="buttons" class="flex gap-2.5">
