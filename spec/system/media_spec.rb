@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Media", type: :system do
+  include ActiveJob::TestHelper
+
   let(:memory) { create(:memory, user: User.last) }
   let(:photo) { Rails.root.join("spec/fixtures/files/photo.jpg") }
   let(:another_photo) { Rails.root.join("spec/fixtures/files/photo.png") }
@@ -31,13 +33,27 @@ RSpec.describe "Media", type: :system do
 
     expect(page).to have_text("2 fotos adicionadas.")
     expect(page).to have_text(/fotos \(2\)/i)
-    expect(page).to have_css("ul img", count: 2)
+    expect(page).to have_css("ul turbo-frame", count: 2)
     expect(page).not_to have_text("Seu álbum está esperando as fotos.")
 
     visit memory_path(memory)
 
-    expect(page).to have_css("ul img", count: 2)
+    expect(page).to have_css("ul turbo-frame", count: 2)
     expect(page).to have_text("Escolher da galeria")
+  end
+
+  it "shows each new photo as being prepared and swaps in the image once it is ready" do
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, another_photo ], make_visible: true
+
+    expect(page).to have_text("Preparando foto…", count: 2)
+    expect(page).to have_no_css("ul img")
+
+    perform_enqueued_jobs(only: ActiveStorage::TransformJob)
+
+    expect(page).to have_css("ul img", count: 2, wait: 10)
+    expect(page).to have_no_text("Preparando foto…")
   end
 
   it "adds a photo taken with the camera to an album that already has some" do
@@ -66,7 +82,7 @@ RSpec.describe "Media", type: :system do
     click_button "Adicionar 1 foto"
 
     expect(page).to have_text("1 foto adicionada.")
-    expect(page).to have_css("ul img", count: 1)
+    expect(page).to have_css("ul turbo-frame", count: 1)
     expect(memory.album.media.count).to eq(1)
   end
 
@@ -81,7 +97,7 @@ RSpec.describe "Media", type: :system do
     click_button "Tentar de novo"
 
     expect(page).to have_text("2 fotos adicionadas.")
-    expect(page).to have_css("ul img", count: 2)
+    expect(page).to have_css("ul turbo-frame", count: 2)
   end
 
   it "lets the person choose again when every file failed" do

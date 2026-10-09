@@ -1,4 +1,4 @@
-# Adding photos to a memory's album. Reached through Current.user.memories, so another user's
+# Adding photos to a memory's album, and showing each one in its grid. Reached through Current.user.memories, so another user's
 # memory answers 404 and nobody can put photos in an album that isn't theirs.
 class MediaController < ApplicationController
   # Receives the signed ids the browser got after uploading each file straight to the storage
@@ -14,6 +14,15 @@ class MediaController < ApplicationController
       notice: (t(".added", count: result.added.size) if result.added.any?),
       rejected_files: result.rejected.map { |rejection| "#{rejection.filename}: #{rejection.reason}" }.presence
     }.compact
+  end
+
+  # One photo's tile in the album grid. The grid asks for it again, every few seconds, while the
+  # photo's derivative is still being generated in the background.
+  def show
+    memory = Current.user.memories.find(params[:memory_id])
+    photo = memory.album.media.find(params[:id])
+
+    render PhotoTileComponent.new(media: photo, memory:), layout: false
   end
 
   private

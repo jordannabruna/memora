@@ -3,12 +3,13 @@
 <%# The prototype's detail screen. Favorite, share, category, "Editar álbum" and "Apagar memória"
     belong to later epics and are left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
-  <%# The cover photo once the album has one; until then, one of the prototype's gradients.
-      Always the variant, never the original — the original carries the EXIF geolocation. %>
+  <%# The cover photo once the album has one and its derivative is ready; until then, one of the
+      prototype's gradients. Always the variant, never the original — the original carries the
+      EXIF geolocation. %>
   <% album = @memory.album %>
-  <% cover = album.cover %>
+  <% cover = album.cover&.thumbnail %>
   <div class="relative w-full h-[300px] shrink-0 bg-cover bg-center"
-       style="<%= cover ? "background-image: url('#{url_for(cover.file.variant(:grid))}')" : "background: #{memory_hero_gradient(@memory)}" %>">
+       style="<%= cover ? "background-image: url('#{url_for(cover)}')" : "background: #{memory_hero_gradient(@memory)}" %>">
     <div class="absolute inset-0" style="background: linear-gradient(to bottom,rgba(28,20,16,0.35) 0%,rgba(28,20,16,0) 40%,rgba(28,20,16,0.65) 100%)"></div>
 
     <%# 44px touch target around the prototype's 36px glass button. %>
@@ -87,8 +88,7 @@
         <ul class="grid grid-cols-2 gap-1.5 mb-4">
           <% album.media.each do |photo| %>
             <li class="aspect-square rounded-lg overflow-hidden bg-base-200">
-              <%= image_tag photo.file.variant(:grid), alt: "Foto #{photo.position} de #{@memory.title}",
-                    loading: "lazy", class: "w-full h-full object-cover" %>
+              <%= render(PhotoTileComponent.new(media: photo, memory: @memory)) %>
             </li>
           <% end %>
         </ul>
