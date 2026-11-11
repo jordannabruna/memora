@@ -22,14 +22,14 @@ Rails.application.routes.draw do
   get "login" => "sessions#new", as: :login
   resource :session, only: :destroy
 
-  # Listing, editing and deleting arrive with the timeline epic; until then a memory is only
-  # reachable by its own URL.
-  resources :memories, only: %i[new create show] do
+  # The index is the timeline, also served at the root. Editing and deleting come later in the
+  # same epic.
+  resources :memories, only: %i[index new create show] do
     # Photos are added to the memory's album; reordering and removing them come later. show
     # answers one photo's tile, for the album grid to ask again while the photo is being prepared.
     resources :media, only: %i[create show]
   end
 
-  # Defines the root path route ("/")
-  root "pages#home"
+  # The signed-in home is the timeline of the person's memories.
+  root "memories#index"
 end

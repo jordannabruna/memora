@@ -1,0 +1,18 @@
+<div class="flex flex-col items-center text-center bg-base-200 border-[1.5px] border-dashed border-[#D9C9A8] rounded-[14px] px-6 py-10">
+  <div class="w-14 h-14 rounded-full bg-[#FDE8C4] flex items-center justify-center mb-4">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C97B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+  </div>
+
+  <p class="font-display text-xl font-semibold text-base-content leading-snug">
+    Sua primeira memória começa aqui.
+  </p>
+  <p class="font-sans text-sm text-[#A8917A] leading-relaxed mt-2">
+    Uma viagem, um encontro, um dia comum que valeu a pena — guarde do jeito que você lembra.
+  </p>
+
+  <%= link_to "Criar primeira memória", new_memory_path,
+        class: "mt-6 w-full bg-primary text-white rounded-xl py-[15px] font-sans text-[15px] font-semibold" %>
+</div>

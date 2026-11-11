@@ -3,6 +3,81 @@ require "rails_helper"
 RSpec.describe "Memories", type: :request do
   let(:user) { User.find_by!(google_uid: "108234567890123456789") }
 
+  # How many SQL queries the block runs, leaving out schema lookups and transaction bookkeeping.
+  def count_queries(&block)
+    count = 0
+    counter = lambda do |*, payload|
+      count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached]
+    end
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
+
+  describe "GET / (the timeline)" do
+    it "redirects to the login screen when signed out" do
+      get root_path
+
+      expect(response).to redirect_to(login_path)
+    end
+
+    it "welcomes someone who hasn't saved anything yet and points to the first memory" do
+      sign_in_via_google
+
+      get root_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Sua primeira memória começa aqui.")
+      expect(response.body).to include(%(href="#{new_memory_path}"))
+    end
+
+    it "lists only the person's memories, grouped by month, most recent happening first" do
+      sign_in_via_google
+      create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12))
+      create(:memory, user:, title: "Aniversário da vó", happened_on: Date.new(2026, 9, 3))
+      create(:memory, user:, title: "Show no parque", happened_on: Date.new(2026, 7, 28))
+      create(:memory, title: "Memória de outra pessoa")
+
+      get root_path
+
+      body = response.body
+      expect(body).not_to include("Memória de outra pessoa")
+      expect(body).to include("Você tem 3 memórias guardadas.")
+      expect(body.index("setembro de 2026")).to be < body.index("julho de 2026")
+      expect(body.index("Aniversário da vó")).to be < body.index("Show no parque")
+      expect(body.index("Show no parque")).to be < body.index("Viagem a Pirenópolis")
+    end
+
+    it "shows each cover through its variant, never the original, and a placeholder while there is none" do
+      sign_in_via_google
+      with_photo = create(:memory, user:)
+      photo = create(:media, album: with_photo.album)
+      photo.file.variant(:grid).processed
+      create(:memory, user:)
+
+      get root_path
+
+      expect(response.body.scan("/rails/active_storage/representations/").size).to eq(1)
+      expect(response.body).not_to include("/rails/active_storage/blobs/")
+      expect(response.body).to include("linear-gradient")
+    end
+
+    it "costs the same number of queries for many memories with covers as for one" do
+      sign_in_via_google
+      add_memory_with_cover = lambda do
+        photo = create(:media, album: create(:memory, user:).album)
+        photo.file.variant(:grid).processed
+      end
+
+      add_memory_with_cover.call
+      one = count_queries { get root_path }
+
+      3.times { add_memory_with_cover.call }
+      many = count_queries { get root_path }
+
+      expect(many).to eq(one)
+    end
+  end
+
   describe "GET /memories/new" do
     it "redirects to the login screen when signed out" do
       get new_memory_path
@@ -97,6 +172,26 @@ RSpec.describe "Memories", type: :request do
       expect(response.body).to include("Pirenópolis, GO")
       expect(response.body).to include("Fim de semana com as amigas.")
       expect(response.body).to include("Seu álbum está esperando as fotos.")
+    end
+
+    it "reports memory_revisited when the person comes back to the memory" do
+      sign_in_via_google
+      allow(Analytics).to receive(:capture)
+      memory = create(:memory, user:)
+
+      get memory_path(memory)
+
+      expect(Analytics).to have_received(:capture).with(user, "memory_revisited").once
+    end
+
+    it "doesn't count landing on the memory right after saving it as a revisit" do
+      sign_in_via_google
+      allow(Analytics).to receive(:capture)
+
+      post memories_path, params: { memory: { title: "Viagem a Pirenópolis" } }
+      follow_redirect!
+
+      expect(Analytics).not_to have_received(:capture).with(anything, "memory_revisited")
     end
 
     it "responds 404, not 403, for another user's memory" do

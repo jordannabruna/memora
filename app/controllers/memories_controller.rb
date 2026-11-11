@@ -1,9 +1,12 @@
-# Creating a memory and the detail screen the person comes back to. Every query starts from
-# Current.user.memories, so another user's memory raises RecordNotFound and answers 404 — never
-# 403, which would confirm that the id exists.
+# The timeline, creating a memory and the detail screen the person comes back to. Every query
+# starts from Current.user.memories, so another user's memory raises RecordNotFound and answers
+# 404 — never 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
-  # Everything rendering a photo's variant touches: attachment, blob and its variant records.
-  PHOTO_FILES = { file_attachment: { blob: { variant_records: { image_attachment: :blob } } } }.freeze
+  # The timeline, the signed-in home: every memory of the person, most recent happening first,
+  # each with its cover already loaded so the grid costs no query per card.
+  def index
+    @memories = Current.user.memories.chronologically.with_cover.load
+  end
 
   # The creation form. The date starts as today so saving takes nothing but a title.
   def new
@@ -25,8 +28,15 @@ class MemoriesController < ApplicationController
 
   # The detail screen: the memory's data and its album, empty or not. Photos come with their
   # files and already-generated variants in the same load, so the grid costs no query per photo.
+  #
+  # Reports memory_revisited, the signal that the product keeps its promise: coming back, not
+  # creating. Landing here from the app's own redirects — right after saving the memory or adding
+  # photos, which always carry a flash message — is the same visit continuing, not a return.
   def show
-    @memory = Current.user.memories.includes(album: { media: PHOTO_FILES }).find(params[:id])
+    @memory = Current.user.memories.includes(album: [ { media: Media::FILE_PRELOAD }, { cover: Media::FILE_PRELOAD } ])
+      .find(params[:id])
+
+    Analytics.capture(Current.user, "memory_revisited") if flash.empty?
   end
 
   private

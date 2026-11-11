@@ -23,6 +23,35 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe Memory, type: :model do
+  describe ".chronologically" do
+    it "orders by the date it happened on, most recent first, regardless of when it was saved" do
+      july = create(:memory, happened_on: Date.new(2026, 7, 12))
+      september = create(:memory, happened_on: Date.new(2026, 9, 3))
+      march = create(:memory, happened_on: Date.new(2025, 3, 1))
+
+      expect(Memory.chronologically).to eq([ september, july, march ])
+    end
+
+    it "keeps memories of the same day in a stable order" do
+      first = create(:memory, happened_on: Date.new(2026, 7, 12))
+      second = create(:memory, happened_on: Date.new(2026, 7, 12))
+
+      expect(Memory.chronologically).to eq([ second, first ])
+    end
+  end
+
+  describe ".with_cover" do
+    it "loads each memory's cover so reading it costs no further query" do
+      memory = create(:memory)
+      create(:media, album: memory.album)
+
+      loaded = Memory.with_cover.find(memory.id)
+
+      expect(loaded.album.association(:cover)).to be_loaded
+      expect(loaded.album.cover.file.association(:blob)).to be_loaded
+    end
+  end
+
   it "has a valid factory" do
     expect(build(:memory)).to be_valid
   end
