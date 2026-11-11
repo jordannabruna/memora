@@ -61,6 +61,66 @@ RSpec.describe "Memories", type: :request do
       expect(response.body).to include("linear-gradient")
     end
 
+    context "with more memories than fit a page" do
+      before do
+        stub_const("TimelinePage::PER_PAGE", 2)
+        sign_in_via_google
+        create(:memory, user:, title: "Aniversário da vó", happened_on: Date.new(2026, 9, 3))
+        create(:memory, user:, title: "Show no parque", happened_on: Date.new(2026, 7, 28))
+        create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12))
+      end
+
+      it "shows the first page with a link to the next one, and the total count" do
+        get root_path
+
+        expect(response.body).to include("Você tem 3 memórias guardadas.")
+        expect(response.body).to include("Show no parque")
+        expect(response.body).not_to include("Viagem a Pirenópolis")
+        expect(response.body).to include(%(href="/?page=2"))
+      end
+
+      it "appends the next page as a Turbo Stream, continuing the month already on screen" do
+        get root_path(page: 2), as: :turbo_stream
+
+        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+        expect(response.body).to include(%(action="append" target="month-2026-07-memories"))
+        expect(response.body).to include("Viagem a Pirenópolis")
+        expect(response.body).not_to include("Show no parque")
+        expect(response.body).not_to include("julho de 2026")
+      end
+
+      it "opens a new section when the next page starts in another month" do
+        stub_const("TimelinePage::PER_PAGE", 1)
+
+        get root_path(page: 2), as: :turbo_stream
+
+        expect(response.body).to include(%(action="append" target="timeline"))
+        expect(response.body).to include("julho de 2026")
+      end
+
+      it "replaces the link with an end-of-list marker on the last page, linking nowhere" do
+        get root_path(page: 2), as: :turbo_stream
+
+        expect(response.body).to include(%(action="replace" target="timeline-pagination"))
+        expect(response.body).to include("Você chegou à sua memória mais antiga.")
+        expect(response.body).not_to include("page=3")
+      end
+
+      it "keeps the other parameters in the next page's link" do
+        get root_path(q: "parque")
+
+        expect(response.body).to include(%(href="/?page=2&amp;q=parque"))
+      end
+
+      it "shows every page up to the one in the URL on a full load" do
+        get root_path(page: 2)
+
+        expect(response.body).to include("Aniversário da vó")
+        expect(response.body).to include("Viagem a Pirenópolis")
+        expect(response.body.scan("julho de 2026").size).to eq(1)
+      end
+    end
+
     it "costs the same number of queries for many memories with covers as for one" do
       sign_in_via_google
       add_memory_with_cover = lambda do

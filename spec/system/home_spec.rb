@@ -42,6 +42,26 @@ RSpec.describe "Home", type: :system do
     expect(page).to have_css("h1", text: "Viagem a Pirenópolis")
   end
 
+  it "loads the next pages as the person scrolls, without reloading or losing the scroll position" do
+    stub_const("TimelinePage::PER_PAGE", 4)
+    page.current_window.resize_to(375, 812)
+    sign_in
+    9.times { |i| create(:memory, user: User.last, title: "Memória #{i + 1}", happened_on: Date.new(2026, 9, 20) - i.days) }
+
+    visit root_path
+    page.execute_script("window.loadedOnce = true")
+    page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+
+    expect(page).to have_text("Memória 9")
+    expect(page).to have_text("Você chegou à sua memória mais antiga.")
+
+    expect(page).to have_css("li", count: 9)
+    expect(page).to have_css("h2", text: /setembro de 2026/i, count: 1)
+    expect(page.evaluate_script("window.loadedOnce")).to be(true)
+    expect(page.evaluate_script("window.scrollY")).to be > 0
+    expect(page).to have_current_path(root_path(page: 3))
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     sign_in

@@ -1,0 +1,5 @@
+<%# The cards of a month's list, as list items — on their own so a later page can append them to a
+    month already on screen. %>
+<% memories.each do |memory| %>
+  <li><%= render(MemoryCardComponent.new(memory:)) %></li>
+<% end %>

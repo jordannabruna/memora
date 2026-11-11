@@ -2,10 +2,20 @@
 # starts from Current.user.memories, so another user's memory raises RecordNotFound and answers
 # 404 — never 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
-  # The timeline, the signed-in home: every memory of the person, most recent happening first,
-  # each with its cover already loaded so the grid costs no query per card.
+  # The timeline, the signed-in home: the person's memories, most recent happening first, a page at
+  # a time, each with its cover already loaded so the grid costs no query per card. The full screen
+  # shows every page up to the one in the URL; the next ones arrive as Turbo Streams appended to
+  # it, so the screen never reloads and the scroll position stays where it was.
   def index
-    @memories = Current.user.memories.chronologically.with_cover.load
+    respond_to do |format|
+      format.html do
+        @page = TimelinePage.new(Current.user.memories, page: params[:page], from_start: true)
+        @memories_count = Current.user.memories.count
+      end
+      format.turbo_stream do
+        @page = TimelinePage.new(Current.user.memories, page: params[:page])
+      end
+    end
   end
 
   # The creation form. The date starts as today so saving takes nothing but a title.

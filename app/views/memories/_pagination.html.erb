@@ -1,0 +1,13 @@
+<%# What follows the timeline's last card. While there is more, a link to the next page that the
+    auto-load controller follows as soon as it scrolls near the screen — it stays a working button
+    if that doesn't happen. At the end, after more than one page, a plain marker that the list is
+    over; no link means no request for a page that doesn't exist. %>
+<div id="timeline-pagination" class="px-4 pt-6">
+  <% if page.next_page %>
+    <%= link_to "Carregar mais memórias", timeline_next_page_url(page),
+          data: { turbo_stream: true, controller: "auto-load" },
+          class: "flex items-center justify-center w-full min-h-11 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]" %>
+  <% elsif page.continuation? %>
+    <p class="text-center font-mono text-[11px] text-[#A8917A]">Você chegou à sua memória mais antiga.</p>
+  <% end %>
+</div>

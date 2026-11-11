@@ -32,33 +32,26 @@
 
   <div class="px-5 pt-1 pb-4">
     <h1 class="font-display text-[22px] font-semibold text-base-content leading-[1.25]"><%= timeline_greeting(Current.user) %></h1>
-    <% if @memories.any? %>
+    <% if @memories_count.positive? %>
       <p class="font-sans text-[13px] text-[#A8917A] mt-0.5">
-        Você tem <%= pluralize(@memories.size, "memória guardada", plural: "memórias guardadas") %>.
+        Você tem <%= pluralize(@memories_count, "memória guardada", plural: "memórias guardadas") %>.
       </p>
     <% end %>
   </div>
 
-  <% if @memories.empty? %>
+  <% if @memories_count.zero? %>
     <div class="px-4">
       <%= render(EmptyTimelineComponent.new) %>
     </div>
   <% else %>
-    <div class="flex flex-col gap-6">
-      <% memories_by_month(@memories).each do |month, memories| %>
-        <section aria-labelledby="month-<%= month.strftime("%Y-%m") %>">
-          <h2 id="month-<%= month.strftime("%Y-%m") %>" class="px-5 mb-3 font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
-            <time datetime="<%= month.strftime("%Y-%m") %>"><%= l(month, format: :month_and_year) %></time>
-          </h2>
-
-          <ul class="grid grid-cols-2 gap-2.5 px-4">
-            <% memories.each do |memory| %>
-              <li><%= render(MemoryCardComponent.new(memory:)) %></li>
-            <% end %>
-          </ul>
-        </section>
+    <%# Later pages are appended here (index.turbo_stream.erb). %>
+    <div id="timeline" class="flex flex-col gap-6">
+      <% memories_by_month(@page.memories).each do |month, memories| %>
+        <%= render "memories/month", month:, memories: %>
       <% end %>
     </div>
+
+    <%= render "memories/pagination", page: @page %>
   <% end %>
 
   <%# The prototype's central "+" button, floating over the timeline. Without the rest of its tab
