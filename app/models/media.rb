@@ -27,6 +27,10 @@ class Media < ApplicationRecord
   MAX_FILE_SIZE = 15.megabytes
   MAX_FILES_PER_UPLOAD = 10
 
+  # Everything rendering a photo's derivative touches: attachment, blob and its variant records.
+  # Screens listing photos eager-load this so the list costs no query per photo.
+  FILE_PRELOAD = { file_attachment: { blob: { variant_records: { image_attachment: :blob } } } }.freeze
+
   belongs_to :album
 
   # The original is kept untouched and never served: it carries the EXIF geolocation. What the

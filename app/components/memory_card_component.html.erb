@@ -1,0 +1,18 @@
+<%= link_to memory_path(@memory),
+      class: "block bg-white rounded-2xl overflow-hidden shadow-[0_1px_4px_rgba(28,20,16,.06),0_4px_16px_rgba(28,20,16,.06)] transition-transform duration-[120ms] active:scale-[0.97]" do %>
+  <% cover_image = cover %>
+  <%= tag.div class: "w-full h-[110px]", style: (placeholder_style unless cover_image) do %>
+    <% if cover_image %>
+      <%# Decorative: the title right below already names the memory for a screen reader. %>
+      <%= image_tag cover_image, alt: "", loading: "lazy", class: "w-full h-full object-cover" %>
+    <% end %>
+  <% end %>
+
+  <div class="px-3 pt-2.5 pb-3 min-w-0">
+    <p class="font-mono text-[10px] text-[#A8917A] mb-[3px] truncate"><%= meta %></p>
+    <h3 class="font-sans text-sm font-semibold text-base-content leading-[1.25] tracking-[-0.01em] break-words"><%= @memory.title %></h3>
+    <% if @memory.description.present? %>
+      <p class="font-sans text-xs text-[#6B5744] leading-normal mt-1 line-clamp-2 break-words"><%= @memory.description %></p>
+    <% end %>
+  </div>
+<% end %>

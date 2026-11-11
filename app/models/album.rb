@@ -38,6 +38,12 @@ class Album < ApplicationRecord
   # leave it there, billed.
   has_many :media, -> { order(:position) }, dependent: :destroy
 
+  # The photo that represents the album (the first one uploaded, by default). nil while empty.
+  # An association rather than a lookup in media, so a list of memories can eager-load just the
+  # covers — the timeline needs one photo per memory, not the whole album. No dependent option:
+  # the cover is one of the media above, which already destroy their files.
+  has_one :cover, -> { where(cover: true) }, class_name: "Media", inverse_of: :album
+
   # How the photos are arranged in the album's grid.
   enum :layout, { two_columns: "two_columns", highlight_mosaic: "highlight_mosaic", single_strip: "single_strip" },
     prefix: true, validate: true
@@ -47,11 +53,6 @@ class Album < ApplicationRecord
   # collides with Active Record's own method (docs/kickoff.md, known gotchas).
   enum :filter, { original: "original", black_and_white: "black_and_white", sepia: "sepia" },
     prefix: true, validate: true
-
-  # The photo that represents the album (the first one uploaded, by default). nil while empty.
-  def cover
-    media.find(&:cover)
-  end
 
   # Turns one upload — blobs already sitting in the storage service — into photos, in the order
   # received. A refused file doesn't take the others down with it: the valid ones get in and the
@@ -77,6 +78,7 @@ class Album < ApplicationRecord
       end
 
       media.reset
+      reset_cover
       UploadResult.new(added:, rejected:, first_photo: was_empty && added.any?)
     end
   end

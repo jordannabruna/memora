@@ -32,6 +32,15 @@ class Memory < ApplicationRecord
   # quickly before I forget" into a form.
   validates :title, presence: true
 
+  # The timeline's order: most recent happening first. happened_on, never created_at — a July
+  # trip saved in September belongs in July. id only breaks ties between memories of the same
+  # day, so the order is stable from one load to the next.
+  scope :chronologically, -> { order(happened_on: :desc, id: :desc) }
+
+  # Loads each memory's cover photo with its file and derivative in the same few queries, so a
+  # list of memories costs no query per card.
+  scope :with_cover, -> { includes(album: { cover: Media::FILE_PRELOAD }) }
+
   before_validation :default_happened_on_to_today
 
   # Every memory has an album from birth: a domain invariant, so it lives here rather than in a

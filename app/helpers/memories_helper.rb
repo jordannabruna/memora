@@ -15,4 +15,17 @@ module MemoriesHelper
   def memory_hero_gradient(memory)
     HERO_GRADIENTS[memory.id % HERO_GRADIENTS.size]
   end
+
+  # The timeline's periods: memories grouped by the month they happened in, keyed by the first
+  # day of that month. Keeps the order the memories came in, so a chronological list gives
+  # chronological groups.
+  def memories_by_month(memories)
+    memories.group_by { |memory| memory.happened_on.beginning_of_month }
+  end
+
+  # How the timeline greets the person: by first name when Google gave one, plainly otherwise.
+  def timeline_greeting(user)
+    first_name = user.name.to_s.split.first
+    first_name ? "Olá, #{first_name}." : "Olá."
+  end
 end
