@@ -1,0 +1,12 @@
+<%# A later page of the timeline, appended to the screen already open. A month the previous page
+    stopped in gets its cards added to that section; any other month opens a section of its own.
+    The pagination is swapped for the next link, or for the end-of-list marker. %>
+<% memories_by_month(@page.memories).each do |month, memories| %>
+  <% if month == @page.continued_month %>
+    <%= turbo_stream.append "#{timeline_month_id(month)}-memories", partial: "memories/memory_items", locals: { memories: } %>
+  <% else %>
+    <%= turbo_stream.append "timeline", partial: "memories/month", locals: { month:, memories: } %>
+  <% end %>
+<% end %>
+
+<%= turbo_stream.replace "timeline-pagination", partial: "memories/pagination", locals: { page: @page } %>

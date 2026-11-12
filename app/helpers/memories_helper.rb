@@ -23,6 +23,18 @@ module MemoriesHelper
     memories.group_by { |memory| memory.happened_on.beginning_of_month }
   end
 
+  # The DOM id of a month's section in the timeline. A later page that continues the same month
+  # appends its cards to "<id>-memories", the section's list.
+  def timeline_month_id(month)
+    "month-#{month.strftime("%Y-%m")}"
+  end
+
+  # The URL of the timeline's next page, keeping every other parameter of the current one — so
+  # once search and filters exist, the next page is the next page of the filtered result.
+  def timeline_next_page_url(page)
+    "#{request.path}?#{request.query_parameters.merge("page" => page.next_page).to_query}"
+  end
+
   # How the timeline greets the person: by first name when Google gave one, plainly otherwise.
   def timeline_greeting(user)
     first_name = user.name.to_s.split.first
