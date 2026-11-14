@@ -1,0 +1,11 @@
+<%# One empty DELETE form per category, outside the memory form (a form can't sit inside another).
+    The "Excluir" buttons in memories/_category_field submit them through their form attribute;
+    Turbo asks for confirmation first and then takes the category out of the open form, keeping
+    everything already typed in it.
+
+    Locals: categories. %>
+<% categories.each do |category| %>
+  <%= form_with url: category_path(category), method: :delete, id: dom_id(category, :delete),
+        data: { turbo_confirm: "Excluir a categoria “#{category.name}”? As memórias dela continuam guardadas, só ficam sem categoria." } do %>
+  <% end %>
+<% end %>

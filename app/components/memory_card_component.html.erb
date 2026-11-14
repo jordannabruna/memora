@@ -9,7 +9,16 @@
   <% end %>
 
   <div class="px-3 pt-2.5 pb-3 min-w-0">
-    <p class="font-mono text-[10px] text-[#A8917A] mb-[3px] truncate"><%= meta %></p>
+    <div class="flex items-center gap-1.5 mb-[3px] min-w-0">
+      <% if (category = @memory.category) %>
+        <%# The category as color alone, so it takes no space with text; the name is still there for
+            a screen reader and as a tooltip. %>
+        <span class="shrink-0 w-2 h-2 rounded-full" style="background: <%= category.palette[:swatch] %>" title="<%= category.name %>">
+          <span class="sr-only">Categoria: <%= category.name %>.</span>
+        </span>
+      <% end %>
+      <p class="font-mono text-[10px] text-[#A8917A] truncate"><%= meta %></p>
+    </div>
     <h3 class="font-sans text-sm font-semibold text-base-content leading-[1.25] tracking-[-0.01em] break-words"><%= @memory.title %></h3>
     <% if @memory.description.present? %>
       <p class="font-sans text-xs text-[#6B5744] leading-normal mt-1 line-clamp-2 break-words"><%= @memory.description %></p>

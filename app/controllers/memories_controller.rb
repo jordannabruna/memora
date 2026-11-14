@@ -2,6 +2,8 @@
 # starts from Current.user.memories, so another user's memory raises RecordNotFound and answers
 # 404 — never 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
+  before_action :set_categories, only: %i[new create]
+
   # The timeline, the signed-in home: the person's memories, most recent happening first, a page at
   # a time, each with its cover already loaded so the grid costs no query per card. The full screen
   # shows every page up to the one in the URL; the next ones arrive as Turbo Streams appended to
@@ -68,8 +70,14 @@ class MemoriesController < ApplicationController
     Analytics.capture(Current.user, "search_performed") if @query.present? && params[:page].blank?
   end
 
-  # The attributes the creation form is allowed to set.
+  # The attributes the creation form is allowed to set. category_id is checked against the
+  # person's own categories by the model; new_category_* creates one on the spot.
   def memory_params
-    params.expect(memory: %i[title description happened_on location])
+    params.expect(memory: %i[title description happened_on location category_id new_category_name new_category_color])
+  end
+
+  # The person's categories, for the form's category picker.
+  def set_categories
+    @categories = Current.user.categories.alphabetically
   end
 end

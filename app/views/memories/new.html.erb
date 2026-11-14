@@ -6,7 +6,7 @@
 %>
 
 <%# The prototype's "Detalhes" step of the add-memory sheet, as a page of its own: photos are
-    added later from the detail screen, and categories arrive with the timeline epic. %>
+    added later from the detail screen. %>
 <%= form_with model: @memory,
       data: { controller: "disable-on-submit", action: "submit->disable-on-submit#disable" } do |form| %>
   <header class="flex items-center justify-between px-2.5 py-1.5">
@@ -57,5 +57,9 @@
         <%= form.text_field :location, placeholder: "Onde foi?", class: "#{input_classes} text-[13px] px-3" %>
       </div>
     </div>
+
+    <%= render "memories/category_field", form:, memory: @memory, categories: @categories %>
   </div>
 <% end %>
+
+<%= render "memories/category_delete_forms", categories: @categories %>

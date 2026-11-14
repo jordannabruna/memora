@@ -11,15 +11,18 @@ require "rails_helper"
 #  title       :string           not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
+#  category_id :bigint
 #  user_id     :bigint           not null
 #
 # Indexes
 #
+#  index_memories_on_category_id              (category_id)
 #  index_memories_on_user_id                  (user_id)
 #  index_memories_on_user_id_and_happened_on  (user_id,happened_on)
 #
 # Foreign Keys
 #
+#  fk_rails_...  (category_id => categories.id) ON DELETE => nullify
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe Memory, type: :model do
@@ -37,6 +40,70 @@ RSpec.describe Memory, type: :model do
       second = create(:memory, happened_on: Date.new(2026, 7, 12))
 
       expect(Memory.chronologically).to eq([ second, first ])
+    end
+  end
+
+  describe "category" do
+    let(:user) { create(:user) }
+
+    it "is optional" do
+      expect(build(:memory, user:, category: nil)).to be_valid
+    end
+
+    it "accepts one of the person's own categories" do
+      expect(build(:memory, user:, category: create(:category, user:))).to be_valid
+    end
+
+    it "refuses another person's category" do
+      memory = build(:memory, user:, category: create(:category))
+
+      expect(memory).not_to be_valid
+      expect(memory.errors[:category]).to be_present
+    end
+
+    it "refuses a category id that doesn't exist" do
+      memory = build(:memory, user:, category_id: 0)
+
+      expect(memory).not_to be_valid
+      expect(memory.errors[:category]).to be_present
+    end
+
+    it "creates a new category typed in the form, with the memory" do
+      memory = build(:memory, user:, new_category_name: "Faculdade", new_category_color: "sage")
+
+      expect { memory.save! }.to change(user.categories, :count).by(1)
+      expect(memory.category).to have_attributes(name: "Faculdade", color: "sage", user:)
+    end
+
+    it "prefers the new category over the one picked" do
+      picked = create(:category, user:)
+      memory = create(:memory, user:, category: picked, new_category_name: "Faculdade")
+
+      expect(memory.category.name).to eq("Faculdade")
+    end
+
+    it "joins the existing category when the new name already exists, ignoring case" do
+      viagens = create(:category, user:, name: "Viagens")
+      memory = build(:memory, user:, new_category_name: " viagens ")
+
+      expect { memory.save! }.not_to change(Category, :count)
+      expect(memory.category).to eq(viagens)
+    end
+
+    it "doesn't reuse another person's category with the same name" do
+      create(:category, name: "Viagens")
+
+      memory = create(:memory, user:, new_category_name: "Viagens")
+
+      expect(memory.category.user).to eq(user)
+    end
+
+    it "reports a new category's problems on its field and saves nothing" do
+      memory = build(:memory, user:, new_category_name: "a" * (Category::NAME_MAX_LENGTH + 1))
+
+      expect { memory.save }.not_to change(Category, :count)
+      expect(memory.errors[:new_category_name]).to be_present
+      expect(memory).not_to be_persisted
     end
   end
 

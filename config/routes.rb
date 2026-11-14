@@ -30,6 +30,10 @@ Rails.application.routes.draw do
     resources :media, only: %i[create show]
   end
 
+  # Categories are created from the memory form, together with the memory (Memory#new_category_name),
+  # so the only action of their own is deleting one — also from the memory form.
+  resources :categories, only: :destroy
+
   # The signed-in home is the timeline of the person's memories.
   root "memories#index"
 end

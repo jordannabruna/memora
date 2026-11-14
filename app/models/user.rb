@@ -21,6 +21,9 @@ class User < ApplicationRecord
   # destroy, not delete_all: the cascade will reach photo attachments, and skipping callbacks
   # would leave their files billed in the bucket.
   has_many :memories, dependent: :destroy
+  # destroy, so deleting the account leaves no category behind; the memories go with their own
+  # cascade above.
+  has_many :categories, dependent: :destroy
 
   validates :email, presence: true
   validates :google_uid, presence: true, uniqueness: true

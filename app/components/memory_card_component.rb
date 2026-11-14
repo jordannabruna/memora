@@ -1,5 +1,6 @@
 # One memory in the timeline: the prototype's vertical card, with the cover photo on top as what
-# the person recognizes first, then date, place, title and the start of the description. The
+# the person recognizes first, then the category's color, date, place, title and the start of the
+# description. The
 # whole card is the link to the memory's detail screen.
 class MemoryCardComponent < ViewComponent::Base
   def initialize(memory:)

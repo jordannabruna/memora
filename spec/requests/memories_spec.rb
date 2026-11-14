@@ -189,6 +189,27 @@ RSpec.describe "Memories", type: :request do
       end
     end
 
+    it "shows each memory's category as a colored dot named for screen readers" do
+      sign_in_via_google
+      create(:memory, user:, category: create(:category, user:, name: "Viagens", color: "sage"))
+
+      get root_path
+
+      expect(response.body).to include("Categoria: Viagens.")
+      expect(response.body).to include(Category::COLORS["sage"][:swatch])
+    end
+
+    it "costs no query per category" do
+      sign_in_via_google
+      create(:memory, user:, category: create(:category, user:))
+      one = count_queries { get root_path }
+
+      3.times { create(:memory, user:, category: create(:category, user:)) }
+      many = count_queries { get root_path }
+
+      expect(many).to eq(one)
+    end
+
     it "costs the same number of queries for many memories with covers as for one" do
       sign_in_via_google
       add_memory_with_cover = lambda do
@@ -224,6 +245,30 @@ RSpec.describe "Memories", type: :request do
     end
   end
 
+  describe "the category picker in GET /memories/new" do
+    before { sign_in_via_google }
+
+    it "offers no category as the default, and the person's own categories" do
+      create(:category, user:, name: "Viagens")
+      create(:category, name: "Categoria de outra pessoa")
+
+      get new_memory_path
+
+      expect(response.body).to include("Sem categoria")
+      expect(response.body).to include("Viagens")
+      expect(response.body).not_to include("Categoria de outra pessoa")
+      none = Nokogiri::HTML(response.body).at_css('input[name="memory[category_id]"][value=""]')
+      expect(none[:checked]).to be_present
+    end
+
+    it "offers creating a category but nothing to edit while there is none" do
+      get new_memory_path
+
+      expect(response.body).to include("+ Nova categoria")
+      expect(response.body).not_to include("Editar categorias")
+    end
+  end
+
   describe "POST /memories" do
     before do
       sign_in_via_google
@@ -252,6 +297,46 @@ RSpec.describe "Memories", type: :request do
         happened_on: Date.new(2026, 7, 12),
         location: "Pirenópolis, GO"
       )
+    end
+
+    it "saves the memory without a category when none is picked" do
+      post memories_path, params: { memory: { title: "Viagem", category_id: "" } }
+
+      expect(user.memories.last.category).to be_nil
+    end
+
+    it "saves the category picked among the person's own" do
+      viagens = create(:category, user:, name: "Viagens")
+
+      post memories_path, params: { memory: { title: "Viagem", category_id: viagens.id } }
+
+      expect(user.memories.last.category).to eq(viagens)
+    end
+
+    it "creates the category typed in the form together with the memory" do
+      expect {
+        post memories_path, params: { memory: { title: "Prova final", new_category_name: "Faculdade", new_category_color: "sage" } }
+      }.to change(user.categories, :count).by(1)
+
+      expect(user.memories.last.category).to have_attributes(name: "Faculdade", color: "sage")
+    end
+
+    it "refuses another person's category without saving the memory" do
+      other = create(:category)
+
+      expect {
+        post memories_path, params: { memory: { title: "Viagem", category_id: other.id } }
+      }.not_to change(Memory, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "keeps the typed category open in the form when something else is wrong" do
+      post memories_path, params: { memory: { title: "", new_category_name: "Faculdade" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(%(value="Faculdade"))
+      expect(user.categories).to be_empty
     end
 
     it "reports memory_created to analytics" do
