@@ -41,6 +41,19 @@ class Memory < ApplicationRecord
   # list of memories costs no query per card.
   scope :with_cover, -> { includes(album: { cover: Media::FILE_PRELOAD }) }
 
+  # The memories whose title, description or location contains the term, ignoring case — for the
+  # person who remembers a word but not when it happened. A blank term matches everything, so the
+  # timeline can always pass the search through. Plain ILIKE, with no search gem or Postgres
+  # extension: a personal collection of a few hundred memories costs less to scan than a full-text
+  # index costs to maintain. Accents must match ("ferias" doesn't find "férias"), a decision
+  # recorded in sc-193 and the first candidate for improvement if real use asks for it.
+  scope :matching, ->(term) {
+    next all if term.blank?
+
+    pattern = "%#{sanitize_sql_like(term.strip)}%"
+    where("memories.title ILIKE :pattern OR memories.description ILIKE :pattern OR memories.location ILIKE :pattern", pattern:)
+  }
+
   before_validation :default_happened_on_to_today
 
   # Every memory has an album from birth: a domain invariant, so it lives here rather than in a

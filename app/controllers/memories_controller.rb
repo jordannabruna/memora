@@ -6,14 +6,23 @@ class MemoriesController < ApplicationController
   # a time, each with its cover already loaded so the grid costs no query per card. The full screen
   # shows every page up to the one in the URL; the next ones arrive as Turbo Streams appended to
   # it, so the screen never reloads and the scroll position stays where it was.
+  #
+  # A search term in ?q= narrows the timeline to the memories that mention it, and the pages follow
+  # the narrowed list. The term lives in the URL, so the result survives a reload and back returns
+  # to it.
   def index
+    @query = params[:q].to_s.strip
+    memories = Current.user.memories.matching(@query)
+
     respond_to do |format|
       format.html do
-        @page = TimelinePage.new(Current.user.memories, page: params[:page], from_start: true)
+        @page = TimelinePage.new(memories, page: params[:page], from_start: true)
         @memories_count = Current.user.memories.count
+        @results_count = memories.count if @query.present?
+        report_search
       end
       format.turbo_stream do
-        @page = TimelinePage.new(Current.user.memories, page: params[:page])
+        @page = TimelinePage.new(memories, page: params[:page])
       end
     end
   end
@@ -50,6 +59,14 @@ class MemoriesController < ApplicationController
   end
 
   private
+
+  # Reports search_performed when a search lands on its first page: what is measured is how often
+  # people search, never what they typed, so the term doesn't go to PostHog. Loading more of the
+  # same result (a later page, or a reload that brings them all back) is the same search, not a
+  # new one.
+  def report_search
+    Analytics.capture(Current.user, "search_performed") if @query.present? && params[:page].blank?
+  end
 
   # The attributes the creation form is allowed to set.
   def memory_params

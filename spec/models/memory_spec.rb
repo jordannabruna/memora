@@ -40,6 +40,45 @@ RSpec.describe Memory, type: :model do
     end
   end
 
+  describe ".matching" do
+    let!(:trip) { create(:memory, title: "Férias em Pirenópolis", description: "Cachoeiras com as amigas.", location: "Goiás") }
+    let!(:party) { create(:memory, title: "Aniversário da vó", description: "Bolo de fubá.", location: "Jataí, GO") }
+
+    it "finds the term in the title, the description or the location" do
+      expect(Memory.matching("pirenópolis")).to eq([ trip ])
+      expect(Memory.matching("fubá")).to eq([ party ])
+      expect(Memory.matching("jataí")).to eq([ party ])
+    end
+
+    it "ignores case" do
+      expect(Memory.matching("ANIVERSÁRIO")).to eq([ party ])
+    end
+
+    it "requires the accents to match" do
+      expect(Memory.matching("ferias")).to be_empty
+    end
+
+    it "treats % and _ as plain characters, not wildcards" do
+      expect(Memory.matching("%")).to be_empty
+      expect(Memory.matching("_")).to be_empty
+    end
+
+    it "ignores spaces around the term" do
+      expect(Memory.matching("  fubá ")).to eq([ party ])
+    end
+
+    it "matches everything when the term is blank" do
+      expect(Memory.matching("")).to contain_exactly(trip, party)
+      expect(Memory.matching(nil)).to contain_exactly(trip, party)
+    end
+
+    it "finds memories without a description or location" do
+      bare = create(:memory, title: "Pôr do sol", description: nil, location: nil)
+
+      expect(Memory.matching("sol")).to eq([ bare ])
+    end
+  end
+
   describe ".with_cover" do
     it "loads each memory's cover so reading it costs no further query" do
       memory = create(:memory)

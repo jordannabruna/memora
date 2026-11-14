@@ -30,7 +30,7 @@ module MemoriesHelper
   end
 
   # The URL of the timeline's next page, keeping every other parameter of the current one — so
-  # once search and filters exist, the next page is the next page of the filtered result.
+  # during a search (and, later, a filter) the next page is the next page of the narrowed result.
   def timeline_next_page_url(page)
     "#{request.path}?#{request.query_parameters.merge("page" => page.next_page).to_query}"
   end

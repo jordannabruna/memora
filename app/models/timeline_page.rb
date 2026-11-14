@@ -1,7 +1,7 @@
 # One page of the timeline: a slice of the person's memories in chronological order, plus what
 # the screen needs to keep going — whether there is a next page and which month the previous page
-# stopped in. Takes the scope it pages through, so the search and filters coming later in the
-# epic narrow the scope and the paging follows the filtered result, not the whole list.
+# stopped in. Takes the scope it pages through, so a search (and the filters still to come in the
+# epic) narrows the scope and the paging follows the narrowed result, not the whole list.
 class TimelinePage
   # Even, so the two-column grid never ends a full page with a hole.
   PER_PAGE = 24
