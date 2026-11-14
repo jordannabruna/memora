@@ -1,6 +1,6 @@
 <% content_for :title, @memory.title %>
 
-<%# The prototype's detail screen. Favorite, share, category, "Editar álbum" and "Apagar memória"
+<%# The prototype's detail screen. Favorite, share, "Editar álbum" and "Apagar memória"
     belong to later epics and are left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
@@ -21,9 +21,14 @@
       </span>
     <% end %>
 
-    <h1 class="absolute bottom-5 left-[18px] right-[18px] z-[2] font-display text-[26px] font-bold text-white leading-[1.15] tracking-[-0.01em] break-words [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
-      <%= @memory.title %>
-    </h1>
+    <div class="absolute bottom-5 left-[18px] right-[18px] z-[2]">
+      <% if @memory.category %>
+        <div class="mb-2"><%= render(CategoryPillComponent.new(category: @memory.category)) %></div>
+      <% end %>
+      <h1 class="font-display text-[26px] font-bold text-white leading-[1.15] tracking-[-0.01em] break-words [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]">
+        <%= @memory.title %>
+      </h1>
+    </div>
   </div>
 
   <div class="flex flex-col gap-[18px] px-5 pt-5 pb-10">

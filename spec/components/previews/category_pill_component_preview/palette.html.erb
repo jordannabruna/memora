@@ -1,0 +1,5 @@
+<div class="flex flex-wrap gap-2 p-4">
+  <% categories.each do |category| %>
+    <%= render(CategoryPillComponent.new(category:)) %>
+  <% end %>
+</div>

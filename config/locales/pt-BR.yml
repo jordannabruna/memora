@@ -16,11 +16,16 @@ pt-BR:
     format: "%{attribute} %{message}"
     messages:
       blank: "não pode ficar em branco"
+      invalid: "não é válida"
+      inclusion: "não está entre as opções"
+      taken: "já existe"
+      too_long: "é longo demais (máximo de %{count} caracteres)"
   activerecord:
     models:
       memory: "Memória"
       album: "Álbum"
       media: "Foto"
+      category: "Categoria"
     errors:
       models:
         media:
@@ -36,8 +41,22 @@ pt-BR:
         description: "Descrição"
         happened_on: "Data"
         location: "Local"
+        category: "Categoria"
+        new_category_name: "Nova categoria"
+      category:
+        name: "Nome"
+        color: "Cor"
       media:
         file: "Arquivo"
+  # The names of the category palette's tones (Category::COLORS), read to screen readers by the
+  # color picker.
+  category_colors:
+    amber: "Âmbar"
+    sand: "Areia"
+    blush: "Rosa"
+    coral: "Coral"
+    sage: "Sálvia"
+    stone: "Pedra"
   media:
     create:
       added:

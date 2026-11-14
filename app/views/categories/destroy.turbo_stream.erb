@@ -1,0 +1,8 @@
+<%# Takes the deleted category out of the memory form: its chip, its row in "Editar categorias" and
+    the hidden form that deleted it. With nothing left to edit, the whole section goes too. %>
+<%= turbo_stream.remove dom_id(@category, :chip) %>
+<%= turbo_stream.remove dom_id(@category, :manage) %>
+<%= turbo_stream.remove dom_id(@category, :delete) %>
+<% unless Current.user.categories.exists? %>
+  <%= turbo_stream.remove "category-manage" %>
+<% end %>

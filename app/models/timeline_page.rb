@@ -18,8 +18,8 @@ class TimelinePage
     @from_start = from_start
   end
 
-  # This page's memories (or, from_start, every page's up to this one), each with its cover
-  # already loaded.
+  # This page's memories (or, from_start, every page's up to this one), each with its cover and
+  # category already loaded.
   def memories
     fetched.first(limit)
   end
@@ -60,6 +60,6 @@ class TimelinePage
   end
 
   def fetched
-    @fetched ||= @scope.with_cover.offset(offset).limit(limit + 1).to_a
+    @fetched ||= @scope.with_cover.includes(:category).offset(offset).limit(limit + 1).to_a
   end
 end

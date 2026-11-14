@@ -1,0 +1,93 @@
+<%# The memory form's category picker, with every bit of category management the product has —
+    there is no category screen. The prototype's chips, as radio buttons: "Sem categoria" (the
+    normal state, picked by default) and the person's own categories. "Nova categoria" creates one
+    together with the memory, and "Editar categorias" deletes one; the delete buttons submit
+    hidden forms rendered outside this one (memories/_category_delete_forms), since a form can't
+    sit inside another. Each chip is a 44px target around the prototype's 32px pill.
+
+    Locals: form (the memory's form builder), memory, categories (the person's, in order). %>
+<%
+  chip_face = "inline-flex items-center gap-1.5 rounded-full bg-base-200 px-4 py-2 font-sans text-xs font-medium text-[#6B5744] transition-colors duration-150 peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2"
+  label_classes = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
+  summary_classes = "inline-flex items-center min-h-11 cursor-pointer list-none font-sans text-[13px] font-medium text-primary [&::-webkit-details-marker]:hidden"
+  new_category_open = memory.new_category_name.present? || memory.errors[:new_category_name].any?
+  picked_color = memory.new_category_color.presence_in(Category::COLORS.keys) ||
+    (Category::COLORS.keys - categories.map(&:color)).first || Category::COLORS.keys.first
+%>
+<fieldset>
+  <legend class="<%= label_classes %>">Categoria</legend>
+
+  <div class="flex flex-wrap gap-x-[7px]">
+    <label class="inline-flex items-center min-h-11 cursor-pointer">
+      <%= form.radio_button :category_id, "", checked: memory.category_id.blank?, class: "peer sr-only" %>
+      <span class="<%= chip_face %>">Sem categoria</span>
+    </label>
+
+    <% categories.each do |category| %>
+      <label id="<%= dom_id(category, :chip) %>" class="inline-flex items-center min-h-11 cursor-pointer max-w-full">
+        <%= form.radio_button :category_id, category.id, class: "peer sr-only" %>
+        <span class="<%= chip_face %> max-w-full">
+          <span class="shrink-0 w-2 h-2 rounded-full" style="background: <%= category.palette[:swatch] %>" aria-hidden="true"></span>
+          <span class="truncate"><%= category.name %></span>
+        </span>
+      </label>
+    <% end %>
+  </div>
+
+  <% if memory.errors[:category].any? %>
+    <p class="mt-1.5 font-sans text-[13px] text-error"><%= memory.errors.full_messages_for(:category).to_sentence %></p>
+  <% end %>
+
+  <details class="mt-1" <%= "open" if new_category_open %>>
+    <summary class="<%= summary_classes %>">+ Nova categoria</summary>
+
+    <div class="flex flex-col gap-3 pt-1 pb-2">
+      <div>
+        <%= form.label :new_category_name, "Nome", class: label_classes %>
+        <%= form.text_field :new_category_name, maxlength: Category::NAME_MAX_LENGTH, placeholder: "Ex.: Faculdade",
+              aria: { describedby: [ "new_category_hint", ("new_category_error" if memory.errors[:new_category_name].any?) ].compact.join(" ") },
+              class: "w-full bg-base-200 border-[1.5px] border-transparent rounded-[10px] px-3.5 py-3 font-sans text-base text-base-content outline-none placeholder:text-[#A8917A] focus:border-primary" %>
+        <% if memory.errors[:new_category_name].any? %>
+          <p id="new_category_error" class="mt-1.5 font-sans text-[13px] text-error">
+            <%= memory.errors.full_messages_for(:new_category_name).to_sentence %>
+          </p>
+        <% end %>
+      </div>
+
+      <fieldset>
+        <legend class="<%= label_classes %>">Cor</legend>
+        <div class="flex flex-wrap">
+          <% Category::COLORS.each do |color, tones| %>
+            <label class="w-11 h-11 flex items-center justify-center cursor-pointer">
+              <%= radio_button_tag "memory[new_category_color]", color, color == picked_color, class: "peer sr-only" %>
+              <span class="sr-only"><%= t("category_colors.#{color}") %></span>
+              <span class="w-7 h-7 rounded-full ring-offset-2 ring-offset-base-100 peer-checked:ring-2 peer-checked:ring-base-content peer-focus-visible:ring-2 peer-focus-visible:ring-primary"
+                    style="background: <%= tones[:swatch] %>" aria-hidden="true"></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <p id="new_category_hint" class="font-sans text-xs text-[#A8917A]">Ao guardar, a memória entra nesta categoria.</p>
+    </div>
+  </details>
+
+  <% if categories.any? %>
+    <details id="category-manage">
+      <summary class="<%= summary_classes %>">Editar categorias</summary>
+
+      <ul class="flex flex-col">
+        <% categories.each do |category| %>
+          <li id="<%= dom_id(category, :manage) %>" class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-2.5 h-2.5 rounded-full" style="background: <%= category.palette[:swatch] %>" aria-hidden="true"></span>
+            <span class="flex-1 min-w-0 truncate font-sans text-sm text-base-content"><%= category.name %></span>
+            <button type="submit" form="<%= dom_id(category, :delete) %>" class="shrink-0 min-h-11 px-2 font-sans text-[13px] font-medium text-error">
+              Excluir<span class="sr-only"> a categoria <%= category.name %></span>
+            </button>
+          </li>
+        <% end %>
+      </ul>
+      <p class="pb-2 font-sans text-xs text-[#A8917A]">Excluir uma categoria não apaga nenhuma memória: elas só ficam sem categoria.</p>
+    </details>
+  <% end %>
+</fieldset>

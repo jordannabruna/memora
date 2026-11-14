@@ -37,11 +37,56 @@ RSpec.describe "Memories", type: :system do
     expect(page).to have_button("Guardar", disabled: false)
   end
 
+  it "files a memory under one of the person's categories, shown on the detail and the timeline" do
+    create(:category, user: User.last, name: "Viagens", color: "sage")
+
+    click_link "Nova memória"
+    fill_in "Título", with: "Viagem a Pirenópolis"
+    find("label", text: "Viagens").click
+    click_button "Guardar"
+
+    expect(page).to have_css("h1", text: "Viagem a Pirenópolis")
+    expect(page).to have_css("span", text: "Viagens")
+
+    visit root_path
+    expect(page).to have_css("span[title='Viagens']")
+  end
+
+  it "creates a category from the memory form, at the moment it's missing" do
+    click_link "Nova memória"
+    fill_in "Título", with: "Prova final"
+    find("summary", text: "+ Nova categoria").click
+    fill_in "Nome", with: "Faculdade"
+    click_button "Guardar"
+
+    expect(page).to have_css("h1", text: "Prova final")
+    expect(page).to have_css("span", text: "Faculdade")
+    expect(Memory.last.category.name).to eq("Faculdade")
+  end
+
+  it "deletes a category from the form, keeping what was typed and the category's memories" do
+    category = create(:category, user: User.last, name: "Trabalho")
+    memory = create(:memory, user: User.last, category:)
+
+    click_link "Nova memória"
+    fill_in "Título", with: "Ainda digitando"
+    find("summary", text: "Editar categorias").click
+    accept_confirm { click_button "Excluir a categoria Trabalho" }
+
+    expect(page).to have_no_css("label", text: "Trabalho")
+    expect(page).to have_no_text("Editar categorias")
+    expect(page).to have_field("Título", with: "Ainda digitando")
+    expect(memory.reload.category).to be_nil
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
-    memory = create(:memory, user: User.last, title: "Um título bem comprido para caber em duas linhas no celular")
+    category = create(:category, user: User.last, name: "a" * Category::NAME_MAX_LENGTH)
+    memory = create(:memory, user: User.last, category:, title: "Um título bem comprido para caber em duas linhas no celular")
 
     visit new_memory_path
+    find("summary", text: "+ Nova categoria").click
+    find("summary", text: "Editar categorias").click
     expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
 
     visit memory_path(memory)
