@@ -9,19 +9,21 @@ class MemoriesController < ApplicationController
   # shows every page up to the one in the URL; the next ones arrive as Turbo Streams appended to
   # it, so the screen never reloads and the scroll position stays where it was.
   #
-  # A search term in ?q= narrows the timeline to the memories that mention it, and the pages follow
-  # the narrowed list. The term lives in the URL, so the result survives a reload and back returns
-  # to it.
+  # A search term, a category and a period in the URL narrow the timeline (TimelineFilter), and
+  # the pages follow the narrowed list. Living in the URL, the result survives a reload and back
+  # returns to it.
   def index
-    @query = params[:q].to_s.strip
-    memories = Current.user.memories.matching(@query)
+    @filter = TimelineFilter.new(Current.user, params)
+    memories = @filter.memories
 
     respond_to do |format|
       format.html do
         @page = TimelinePage.new(memories, page: params[:page], from_start: true)
         @memories_count = Current.user.memories.count
-        @results_count = memories.count if @query.present?
+        @results_count = memories.count if @filter.applied?
+        @categories = Current.user.categories.alphabetically if @memories_count.positive?
         report_search
+        report_filter
       end
       format.turbo_stream do
         @page = TimelinePage.new(memories, page: params[:page])
@@ -67,7 +69,15 @@ class MemoriesController < ApplicationController
   # same result (a later page, or a reload that brings them all back) is the same search, not a
   # new one.
   def report_search
-    Analytics.capture(Current.user, "search_performed") if @query.present? && params[:page].blank?
+    Analytics.capture(Current.user, "search_performed") if @filter.searching? && params[:page].blank?
+  end
+
+  # Reports filter_applied the same way, on a filtered result's first page, with which kinds of
+  # filter were combined — never which category or months.
+  def report_filter
+    return unless @filter.filtering? && params[:page].blank?
+
+    Analytics.capture(Current.user, "filter_applied", filters: @filter.applied_filters)
   end
 
   # The attributes the creation form is allowed to set. category_id is checked against the

@@ -22,6 +22,11 @@ RSpec.describe "Home", type: :system do
     expect(page).to have_current_path(root_path)
   end
 
+  # The current URL's query parameters, whatever their order.
+  def current_params
+    Rack::Utils.parse_query(URI.parse(page.current_url).query)
+  end
+
   it "welcomes a new person on the timeline and takes them to their first memory" do
     sign_in
 
@@ -98,6 +103,50 @@ RSpec.describe "Home", type: :system do
     expect(page).to have_text("Nenhum resultado para")
     expect(page).to have_no_link("Criar primeira memória")
     expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
+  end
+
+  it "filters by category and period, combined with the search, all in the URL" do
+    sign_in
+    viagens = create(:category, user: User.last, name: "Viagens")
+    create(:memory, user: User.last, title: "Praia em julho", category: viagens, happened_on: Date.new(2026, 7, 12))
+    create(:memory, user: User.last, title: "Praia antiga", category: viagens, happened_on: Date.new(2025, 1, 20))
+    create(:memory, user: User.last, title: "Praia com a vó", happened_on: Date.new(2026, 7, 5))
+
+    visit root_path
+    click_link "Viagens"
+    expect(page).to have_text("2 memórias")
+    expect(page).to have_no_text("Praia com a vó")
+
+    find("summary", text: "Período").click
+    # Chrome's month field takes segment-by-segment typing, not a "YYYY-MM" string.
+    page.execute_script("document.getElementById('from').value = '2026-01'")
+    click_button "Aplicar período"
+    expect(page).to have_text("1 memória")
+    expect(page).to have_no_text("Praia antiga")
+    expect(current_params).to eq("category" => viagens.id.to_s, "from" => "2026-01")
+
+    fill_in "Buscar memórias", with: "praia"
+    find_field("Buscar memórias").send_keys(:enter)
+    expect(page).to have_text("1 resultado para “praia”")
+    expect(current_params).to eq("category" => viagens.id.to_s, "from" => "2026-01", "q" => "praia")
+
+    click_link "Todas"
+    expect(page).to have_text("Praia com a vó")
+    expect(page).to have_text("2 resultados para “praia”")
+    expect(current_params).to eq("from" => "2026-01", "q" => "praia")
+  end
+
+  it "clears the filters from their own empty state" do
+    sign_in
+    viagens = create(:category, user: User.last, name: "Viagens")
+    create(:memory, user: User.last, title: "Aniversário", happened_on: Date.new(2026, 9, 3))
+
+    visit root_path(category: viagens.id)
+    expect(page).to have_text("Nenhuma memória com esses filtros")
+
+    click_link "Limpar filtros"
+    expect(page).to have_text("Aniversário")
+    expect(page).to have_current_path(root_path)
   end
 
   it "fits a 375px phone without horizontal scrolling" do

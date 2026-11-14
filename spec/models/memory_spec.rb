@@ -107,6 +107,32 @@ RSpec.describe Memory, type: :model do
     end
   end
 
+  describe ".in_category" do
+    it "narrows to the category, or keeps everything without one" do
+      category = create(:category)
+      filed = create(:memory, user: category.user, category:)
+      loose = create(:memory, user: category.user)
+
+      expect(Memory.in_category(category)).to eq([ filed ])
+      expect(Memory.in_category(nil)).to contain_exactly(filed, loose)
+    end
+  end
+
+  describe ".happened_between" do
+    let!(:july) { create(:memory, happened_on: Date.new(2026, 7, 31)) }
+    let!(:august) { create(:memory, happened_on: Date.new(2026, 8, 1)) }
+
+    it "includes both ends" do
+      expect(Memory.happened_between(Date.new(2026, 7, 31), Date.new(2026, 8, 1))).to contain_exactly(july, august)
+    end
+
+    it "leaves either end open" do
+      expect(Memory.happened_between(Date.new(2026, 8, 1), nil)).to eq([ august ])
+      expect(Memory.happened_between(nil, Date.new(2026, 7, 31))).to eq([ july ])
+      expect(Memory.happened_between(nil, nil)).to contain_exactly(july, august)
+    end
+  end
+
   describe ".matching" do
     let!(:trip) { create(:memory, title: "Férias em Pirenópolis", description: "Cachoeiras com as amigas.", location: "Goiás") }
     let!(:party) { create(:memory, title: "Aniversário da vó", description: "Bolo de fubá.", location: "Jataí, GO") }

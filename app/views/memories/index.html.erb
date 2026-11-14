@@ -1,10 +1,9 @@
 <% content_for :title, "Memórias" %>
 
 <%# The prototype's home screen as the timeline: memories grouped by the month they happened in,
-    most recent first, with the search field of the prototype's "Buscar" screen above it. Its
-    notification button, category chips, "Recentes" strip and
-    grid/list toggle belong to later stories (or nowhere in the product) and are left out rather
-    than rendered as dead controls. %>
+    most recent first, with the search, category chips and period filter above it. Its
+    notification button, "Recentes" strip and grid/list toggle belong to later stories (or nowhere
+    in the product) and are left out rather than rendered as dead controls. %>
 <div class="flex flex-col min-h-dvh bg-base-100 pb-28">
   <header class="flex items-center justify-between pl-5 pr-3 pt-3.5 pb-2.5">
     <%# Memora's own logo — not a generic icon. %>
@@ -44,17 +43,27 @@
     <div class="px-4">
       <%= render(EmptyTimelineComponent.new) %>
     </div>
-  <% elsif @query.present? && @results_count.zero? %>
-    <%= render "memories/search", query: @query %>
-    <%= render(EmptySearchComponent.new(query: @query)) %>
   <% else %>
-    <%= render "memories/search", query: @query %>
+    <%= render "memories/filters", filter: @filter, categories: @categories %>
 
-    <% if @query.present? %>
-      <p class="px-5 -mt-2 mb-4 font-mono text-[11px] text-[#A8917A]">
-        <%= pluralize(@results_count, "resultado") %> para “<%= @query %>”
-      </p>
-    <% end %>
+    <% if @filter.applied? && @results_count.zero? %>
+      <%# A category or period that leaves nothing gets the filter's empty state, which clears them;
+          a search alone gets its own, which shows the term. %>
+      <% if @filter.filtering? %>
+        <%= render(EmptyFilterComponent.new(clear_url: root_path(@filter.to_params(category: nil, from: nil, to: nil)))) %>
+      <% else %>
+        <%= render(EmptySearchComponent.new(query: @filter.query)) %>
+      <% end %>
+    <% else %>
+      <% if @filter.applied? %>
+        <p class="px-5 -mt-1 mb-4 font-mono text-[11px] text-[#A8917A]">
+          <% if @filter.searching? %>
+            <%= pluralize(@results_count, "resultado") %> para “<%= @filter.query %>”
+          <% else %>
+            <%= pluralize(@results_count, "memória", plural: "memórias") %>
+          <% end %>
+        </p>
+      <% end %>
 
     <%# Later pages are appended here (index.turbo_stream.erb). %>
     <div id="timeline" class="flex flex-col gap-6">
@@ -64,6 +73,7 @@
     </div>
 
     <%= render "memories/pagination", page: @page %>
+    <% end %>
   <% end %>
 
   <%# The prototype's central "+" button, floating over the timeline. Without the rest of its tab

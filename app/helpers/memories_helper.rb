@@ -35,6 +35,21 @@ module MemoriesHelper
     "#{request.path}?#{request.query_parameters.merge("page" => page.next_page).to_query}"
   end
 
+  # The period filter's summary: "jul 2026 – set 2026", "desde jul 2026" or "até set 2026", or nil
+  # when no period is applied.
+  def timeline_period_label(filter)
+    from = l(filter.from, format: :month_short) if filter.from
+    to = l(filter.to, format: :month_short) if filter.to
+
+    if from && to
+      from == to ? from : "#{from} – #{to}"
+    elsif from
+      "desde #{from}"
+    elsif to
+      "até #{to}"
+    end
+  end
+
   # How the timeline greets the person: by first name when Google gave one, plainly otherwise.
   def timeline_greeting(user)
     first_name = user.name.to_s.split.first
