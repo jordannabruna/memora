@@ -107,9 +107,9 @@ RSpec.describe "Memories", type: :request do
       end
 
       it "keeps the other parameters in the next page's link" do
-        get root_path(q: "parque")
+        get root_path(q: "amigas")
 
-        expect(response.body).to include(%(href="/?page=2&amp;q=parque"))
+        expect(response.body).to include(%(href="/?page=2&amp;q=amigas"))
       end
 
       it "shows every page up to the one in the URL on a full load" do
@@ -118,6 +118,74 @@ RSpec.describe "Memories", type: :request do
         expect(response.body).to include("Aniversário da vó")
         expect(response.body).to include("Viagem a Pirenópolis")
         expect(response.body.scan("julho de 2026").size).to eq(1)
+      end
+    end
+
+    context "when searching" do
+      before do
+        sign_in_via_google
+        allow(Analytics).to receive(:capture)
+        create(:memory, user:, title: "Show no parque", description: nil, location: "Goiânia", happened_on: Date.new(2026, 7, 28))
+        create(:memory, user:, title: "Aniversário da vó", description: "Bolo de fubá.", location: "Jataí", happened_on: Date.new(2026, 9, 3))
+        create(:memory, title: "Parque de outra pessoa")
+      end
+
+      it "shows only the person's memories that mention the term, with the result count and the term kept in the field" do
+        get root_path(q: "parque")
+
+        body = response.body
+        expect(body).to include("Show no parque")
+        expect(body).not_to include("Aniversário da vó")
+        expect(body).not_to include("Parque de outra pessoa")
+        expect(body).to include("1 resultado para “parque”")
+        expect(body).to include(%(value="parque"))
+        expect(body).to include("Você tem 2 memórias guardadas.")
+      end
+
+      it "shows the search's own empty state, with the term and a way to clear it, not the welcome" do
+        get root_path(q: "ferias")
+
+        body = response.body
+        expect(body).to include("Nenhum resultado para “ferias”")
+        expect(body).to include("Limpar busca")
+        expect(body).not_to include("Sua primeira memória começa aqui.")
+      end
+
+      it "escapes the term it shows back" do
+        get root_path(q: "<script>alert(1)</script>")
+
+        expect(response.body).not_to include("<script>alert(1)</script>")
+      end
+
+      it "pages through the search result, not the whole timeline" do
+        stub_const("TimelinePage::PER_PAGE", 1)
+        create(:memory, user:, title: "Piquenique no parque", happened_on: Date.new(2026, 6, 1))
+
+        get root_path(q: "parque", page: 2), as: :turbo_stream
+
+        expect(response.body).to include("Piquenique no parque")
+        expect(response.body).not_to include("Aniversário da vó")
+        expect(response.body).to include("Você chegou à sua memória mais antiga.")
+      end
+
+      it "reports search_performed without the term" do
+        get root_path(q: "parque")
+
+        expect(Analytics).to have_received(:capture).with(user, "search_performed").once
+      end
+
+      it "doesn't report a search again for more pages of the same result" do
+        get root_path(q: "parque", page: 2)
+        get root_path(q: "parque", page: 2), as: :turbo_stream
+
+        expect(Analytics).not_to have_received(:capture)
+      end
+
+      it "doesn't report a search when there is no term" do
+        get root_path(q: "  ")
+
+        expect(Analytics).not_to have_received(:capture)
+        expect(response.body).to include("Aniversário da vó")
       end
     end
 

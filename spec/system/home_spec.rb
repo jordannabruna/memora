@@ -62,6 +62,44 @@ RSpec.describe "Home", type: :system do
     expect(page).to have_current_path(root_path(page: 3))
   end
 
+  it "searches the timeline, keeps the term in the URL and clears back to every memory" do
+    sign_in
+    create(:memory, user: User.last, title: "Show no parque", location: "Goiânia")
+    create(:memory, user: User.last, title: "Aniversário da vó", location: "Jataí")
+
+    visit root_path
+    fill_in "Buscar memórias", with: "parque"
+    find_field("Buscar memórias").send_keys(:enter)
+
+    expect(page).to have_text("1 resultado para “parque”")
+    expect(page).to have_no_text("Aniversário da vó")
+    expect(page).to have_current_path(root_path(q: "parque"))
+
+    refresh
+    expect(page).to have_text("Show no parque")
+    expect(page).to have_no_text("Aniversário da vó")
+
+    click_link "Limpar busca"
+    expect(page).to have_text("Aniversário da vó")
+    expect(page).to have_current_path(root_path)
+
+    go_back
+    expect(page).to have_current_path(root_path(q: "parque"))
+    expect(page).to have_no_text("Aniversário da vó")
+  end
+
+  it "says when a search finds nothing, without the first-memory welcome" do
+    page.current_window.resize_to(375, 812)
+    sign_in
+    create(:memory, user: User.last, title: "Férias na praia")
+
+    visit root_path(q: "ferias de verao com a familia inteira na casa da praia")
+
+    expect(page).to have_text("Nenhum resultado para")
+    expect(page).to have_no_link("Criar primeira memória")
+    expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     sign_in

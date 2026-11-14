@@ -1,0 +1,18 @@
+<div class="flex flex-col items-center text-center px-6 pt-12 pb-6">
+  <div class="w-14 h-14 rounded-full bg-base-200 flex items-center justify-center mb-4">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A8917A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+  </div>
+
+  <p class="font-sans text-base font-semibold text-base-content break-words max-w-full">
+    Nenhum resultado para “<%= @query %>”
+  </p>
+  <p class="font-sans text-[13px] text-[#A8917A] leading-relaxed mt-1.5">
+    Confira os acentos ou tente outro termo de busca.
+  </p>
+
+  <%= link_to "Limpar busca", root_path,
+        class: "mt-6 flex items-center justify-center min-h-11 px-6 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]" %>
+</div>
