@@ -11,6 +11,7 @@ RSpec.describe "Memories", type: :system do
 
     visit root_path
     click_button "Fazer login com o Google"
+    expect(page).to have_current_path(root_path)
   end
 
   after do
