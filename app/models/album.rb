@@ -83,6 +83,21 @@ class Album < ApplicationRecord
     end
   end
 
+  # Makes the photo the album's cover, the one the timeline shows for the memory. Only a photo of
+  # this album can be its cover. Locked, and the old cover is cleared before the new one is set,
+  # so the album never has two — the unique index on covers wouldn't allow it anyway.
+  def choose_cover(photo)
+    raise ArgumentError, "photo #{photo.id} isn't in album #{id}" unless photo.album_id == id
+
+    with_lock do
+      media.where(cover: true).where.not(id: photo.id).update_all(cover: false, updated_at: Time.current)
+      photo.update!(cover: true)
+    end
+
+    media.reset
+    reset_cover
+  end
+
   private
 
   # Refuses every file of an upload for the same reason, purging them all.

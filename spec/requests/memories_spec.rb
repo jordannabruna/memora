@@ -498,4 +498,195 @@ RSpec.describe "Memories", type: :request do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe "GET /memories/:id/edit" do
+    it "redirects to the login screen when signed out" do
+      get edit_memory_path(create(:memory))
+
+      expect(response).to redirect_to(login_path)
+    end
+
+    it "shows the same form as creation, filled with the memory" do
+      sign_in_via_google
+      category = create(:category, user:, name: "Viagens")
+      memory = create(:memory, user:, title: "Viagem a Pirenópolis", location: "Pirenópolis",
+        happened_on: Date.new(2026, 7, 12), category:)
+
+      get edit_memory_path(memory)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Editar memória")
+      expect(response.body).to include(%(value="Viagem a Pirenópolis"))
+      expect(response.body).to include(%(value="Pirenópolis"))
+      expect(response.body).to include(%(value="2026-07-12"))
+      expect(response.body).to match(/value="#{category.id}" checked="checked"|checked="checked"[^>]*value="#{category.id}"/)
+      expect(response.body).to include("+ Nova categoria")
+    end
+
+    it "offers the album's photos as covers, marking the current one, through their variants" do
+      sign_in_via_google
+      memory = create(:memory, user:)
+      first, second = create(:media, album: memory.album), create(:media, album: memory.album)
+      [ first, second ].each { |photo| photo.file.variant(:grid).processed }
+
+      get edit_memory_path(memory)
+
+      expect(response.body).to include(memory_media_cover_path(memory, first))
+      expect(response.body).to include(memory_media_cover_path(memory, second))
+      expect(response.body.scan(%(aria-pressed="true")).size).to eq(1)
+      expect(response.body).not_to include("/rails/active_storage/blobs/")
+    end
+
+    it "offers no cover to choose while the album is empty" do
+      sign_in_via_google
+      memory = create(:memory, user:)
+
+      get edit_memory_path(memory)
+
+      expect(response.body).not_to include("A foto que representa esta memória")
+    end
+
+    it "responds 404, not 403, for another user's memory" do
+      sign_in_via_google
+
+      get edit_memory_path(create(:memory))
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "PATCH /memories/:id" do
+    let(:memory) { create(:memory, user:, title: "Viagem a Pirenopolis", happened_on: Date.new(2026, 7, 1)) }
+
+    before { sign_in_via_google }
+
+    it "saves the corrections and lands on the detail screen" do
+      patch memory_path(memory), params: { memory: { title: "Viagem a Pirenópolis", happened_on: "2026-07-12", location: "Pirenópolis" } }
+
+      expect(response).to redirect_to(memory_path(memory))
+      memory.reload
+      expect(memory.title).to eq("Viagem a Pirenópolis")
+      expect(memory.happened_on).to eq(Date.new(2026, 7, 12))
+      expect(memory.location).to eq("Pirenópolis")
+
+      follow_redirect!
+      expect(response.body).to include("Memória atualizada.")
+    end
+
+    it "doesn't count landing on the memory right after editing it as a revisit" do
+      patch memory_path(memory), params: { memory: { title: "Outro título" } }
+      allow(Analytics).to receive(:capture)
+
+      follow_redirect!
+
+      expect(Analytics).not_to have_received(:capture).with(anything, "memory_revisited")
+    end
+
+    it "changes the category, creates one typed in the form, or takes it away" do
+      category = create(:category, user:)
+
+      patch memory_path(memory), params: { memory: { category_id: category.id } }
+      expect(memory.reload.category).to eq(category)
+
+      patch memory_path(memory), params: { memory: { category_id: category.id, new_category_name: "Faculdade" } }
+      expect(memory.reload.category.name).to eq("Faculdade")
+
+      patch memory_path(memory), params: { memory: { category_id: "" } }
+      expect(memory.reload.category).to be_nil
+    end
+
+    it "refuses another person's category, keeping the memory as it was" do
+      patch memory_path(memory), params: { memory: { title: "Outro título", category_id: create(:category).id } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(memory.reload.title).to eq("Viagem a Pirenopolis")
+    end
+
+    it "re-renders the form with the error, in Portuguese, when the title is blank" do
+      patch memory_path(memory), params: { memory: { title: "" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Editar memória")
+      expect(response.body).to include("Título não pode ficar em branco")
+      expect(memory.reload.title).to eq("Viagem a Pirenopolis")
+    end
+
+    it "responds 404 for another user's memory, changing nothing" do
+      other = create(:memory, title: "De outra pessoa")
+
+      patch memory_path(other), params: { memory: { title: "Invadido" } }
+
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.title).to eq("De outra pessoa")
+    end
+  end
+
+  describe "POST /memories/:memory_id/media/:media_id/cover" do
+    it "redirects to the login screen when signed out" do
+      memory = create(:memory)
+      first, second = create(:media, album: memory.album), create(:media, album: memory.album)
+
+      post memory_media_cover_path(memory, second)
+
+      expect(response).to redirect_to(login_path)
+      expect(first.reload).to be_cover
+    end
+
+    context "when signed in" do
+      let(:memory) { create(:memory, user:) }
+      let(:first) { create(:media, album: memory.album) }
+      let(:second) { create(:media, album: memory.album) }
+
+      before do
+        sign_in_via_google
+        first
+        second
+      end
+
+      it "makes the photo the cover, redrawing the picker in place" do
+        post memory_media_cover_path(memory, second), as: :turbo_stream
+
+        expect(response.media_type).to eq(Mime[:turbo_stream])
+        expect(response.body).to include(%(target="cover-picker"))
+        expect(memory.album.reload.cover).to eq(second)
+        expect(first.reload).not_to be_cover
+      end
+
+      it "goes back to the edit screen without Turbo" do
+        post memory_media_cover_path(memory, second)
+
+        expect(response).to redirect_to(edit_memory_path(memory))
+        expect(memory.album.reload.cover).to eq(second)
+      end
+
+      it "shows the new cover on the timeline" do
+        second.file.variant(:grid).processed
+
+        post memory_media_cover_path(memory, second)
+        get root_path
+
+        expect(response.body).to include(url_for(second.thumbnail).sub("http://www.example.com", ""))
+      end
+
+      it "responds 404 for another user's memory, changing nothing" do
+        other_memory = create(:memory)
+        other_first = create(:media, album: other_memory.album)
+        other_second = create(:media, album: other_memory.album)
+
+        post memory_media_cover_path(other_memory, other_second)
+
+        expect(response).to have_http_status(:not_found)
+        expect(other_first.reload).to be_cover
+      end
+
+      it "responds 404 for a photo of another album, even through the person's own memory" do
+        stranger = create(:media)
+
+        post memory_media_cover_path(memory, stranger)
+
+        expect(response).to have_http_status(:not_found)
+        expect(first.reload).to be_cover
+      end
+    end
+  end
 end

@@ -135,4 +135,34 @@ RSpec.describe Album, type: :model do
       expect(album.add_media([ refused ]).first_photo).to be(false)
     end
   end
+
+  describe "#choose_cover" do
+    it "makes the photo the cover, taking it from the previous one" do
+      first, second = create(:media, album:), create(:media, album:)
+
+      album.choose_cover(second)
+
+      expect(album.cover).to eq(second)
+      expect(first.reload).not_to be_cover
+      expect(album.media.where(cover: true)).to contain_exactly(second)
+    end
+
+    it "keeps things as they are when the photo already is the cover" do
+      first = create(:media, album:)
+      create(:media, album:)
+
+      album.choose_cover(first)
+
+      expect(album.media.where(cover: true)).to contain_exactly(first)
+    end
+
+    it "refuses a photo of another album, leaving the cover alone" do
+      first = create(:media, album:)
+      stranger = create(:media)
+
+      expect { album.choose_cover(stranger) }.to raise_error(ArgumentError)
+      expect(first.reload).to be_cover
+      expect(stranger.reload).to be_cover
+    end
+  end
 end

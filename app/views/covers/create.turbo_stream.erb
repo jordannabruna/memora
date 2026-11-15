@@ -1,0 +1,2 @@
+<%# Redraws the cover picker with the new choice marked, leaving the memory's form untouched. %>
+<%= turbo_stream.replace "cover-picker", partial: "memories/cover_picker", locals: { memory: @memory } %>
