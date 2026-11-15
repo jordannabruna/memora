@@ -1,0 +1,4 @@
+<%# Swaps the star that was tapped for its new state, and nothing else on the page. %>
+<%= turbo_stream.replace dom_id(@memory, :favorite) do %>
+  <%= render(FavoriteButtonComponent.new(memory: @memory)) %>
+<% end %>

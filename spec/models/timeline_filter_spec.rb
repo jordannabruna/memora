@@ -29,6 +29,24 @@ RSpec.describe TimelineFilter do
       expect(filter(to: "2025-12").memories).to eq([ old_trip ])
     end
 
+    it "narrows to the favorites only when favorites is 1" do
+      trip.update!(favorite: true)
+
+      expect(filter(favorites: "1").memories).to eq([ trip ])
+      expect(filter(favorites: "yes").memories).to contain_exactly(trip, party, old_trip)
+    end
+
+    it "combines the favorites with category and period in one query" do
+      trip.update!(favorite: true)
+      old_trip.update!(favorite: true)
+      party.update!(favorite: true)
+
+      result = filter(favorites: "1", category: viagens.id.to_s, from: "2026-01")
+
+      expect(result.memories).to eq([ trip ])
+      expect(result.memories.to_sql.scan("SELECT").size).to eq(1)
+    end
+
     it "combines search, category and period in one query" do
       result = filter(q: "praia", category: viagens.id.to_s, from: "2026-01")
 
@@ -66,11 +84,19 @@ RSpec.describe TimelineFilter do
       expect(result.to_params).to eq(q: "praia", category: viagens.id, from: "2026-07")
       expect(result.to_params(category: nil, from: nil)).to eq(q: "praia")
     end
+
+    it "carries the favorites as 1, and drops them when turned off" do
+      result = filter(favorites: "1")
+
+      expect(result.to_params).to eq(favorites: "1")
+      expect(result.to_params(favorites: nil)).to eq({})
+    end
   end
 
   describe "#applied_filters" do
     it "names the kinds of filter applied, not their values" do
       expect(filter(category: viagens.id.to_s, to: "2026-07").applied_filters).to eq(%w[category period])
+      expect(filter(favorites: "1", from: "2026-07").applied_filters).to eq(%w[period favorites])
       expect(filter(q: "praia").applied_filters).to be_empty
     end
   end

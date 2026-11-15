@@ -4,6 +4,7 @@
 #
 #  id          :bigint           not null, primary key
 #  description :text
+#  favorite    :boolean          default(FALSE), not null
 #  happened_on :date             not null
 #  location    :string
 #  title       :string           not null
@@ -60,6 +61,10 @@ class Memory < ApplicationRecord
   # extension: a personal collection of a few hundred memories costs less to scan than a full-text
   # index costs to maintain. Accents must match ("ferias" doesn't find "férias"), a decision
   # recorded in sc-193 and the first candidate for improvement if real use asks for it.
+  # The memories marked as favorites, when only those are asked for; otherwise every memory. The
+  # cheapest way back to a memory: marking the ones the person wants to find again and again.
+  scope :favorites, ->(only = true) { only ? where(favorite: true) : all }
+
   scope :matching, ->(term) {
     next all if term.blank?
 

@@ -6,6 +6,7 @@ require "rails_helper"
 #
 #  id          :bigint           not null, primary key
 #  description :text
+#  favorite    :boolean          default(FALSE), not null
 #  happened_on :date             not null
 #  location    :string
 #  title       :string           not null
@@ -115,6 +116,20 @@ RSpec.describe Memory, type: :model do
 
       expect(Memory.in_category(category)).to eq([ filed ])
       expect(Memory.in_category(nil)).to contain_exactly(filed, loose)
+    end
+  end
+
+  describe ".favorites" do
+    it "narrows to the favorites when asked, or keeps everything" do
+      favorite = create(:memory, favorite: true)
+      plain = create(:memory)
+
+      expect(Memory.favorites).to eq([ favorite ])
+      expect(Memory.favorites(false)).to contain_exactly(favorite, plain)
+    end
+
+    it "starts every memory as not a favorite" do
+      expect(create(:memory)).not_to be_favorite
     end
   end
 

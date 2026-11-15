@@ -4,6 +4,7 @@
 #
 #  id          :bigint           not null, primary key
 #  description :text
+#  favorite    :boolean          default(FALSE), not null
 #  happened_on :date             not null
 #  location    :string
 #  title       :string           not null

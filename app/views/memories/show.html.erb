@@ -1,7 +1,7 @@
 <% content_for :title, @memory.title %>
 
-<%# The prototype's detail screen, with editing the memory (and choosing its cover) at the top
-    right. Favorite, share, "Editar álbum" and "Apagar memória" belong to later stories and are
+<%# The prototype's detail screen, with the favorite star and editing the memory (and choosing its
+    cover) at the top right. Share, "Editar álbum" and "Apagar memória" belong to later stories and are
     left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
@@ -21,6 +21,10 @@
         </svg>
       </span>
     <% end %>
+
+    <div class="absolute top-3 right-14 z-[2]">
+      <%= render(FavoriteButtonComponent.new(memory: @memory)) %>
+    </div>
 
     <%= link_to edit_memory_path(@memory), class: "absolute top-3 right-3 z-[2] w-11 h-11 flex items-center justify-center", aria: { label: "Editar memória" } do %>
       <span class="w-9 h-9 rounded-[10px] bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center">
