@@ -178,7 +178,7 @@ Sem `password_digest`. O epic 264 permite editar o nome de exibição sem que o 
 | `location` | string | Texto livre |
 | `favorite` | boolean | Default `false` |
 
-`has_one :album, dependent: :destroy`, criado junto com a memória. Métodos: `#cover` (retorna `Media`), `#toggle_favorite`.
+`has_one :album, dependent: :destroy`, criado junto com a memória. Métodos: `#cover` (retorna `Media`). Favoritar e desfavoritar são `create` e `destroy` de `resource :favorite` (sc-208), e não um `#toggle_favorite`: cada requisição diz o que quer, então toque duplo ou aba desatualizada não desfaz a marcação por engano.
 
 ### `Album`
 
