@@ -43,6 +43,7 @@ RSpec.describe "Login", type: :system do
     expect(page).to have_current_path(root_path)
     expect(User.find_by(google_uid: "108234567890123456789")).to be_present
 
+    find("a[aria-label='Perfil']").click
     click_button "Sair"
     expect(page).to have_current_path(login_path)
   end

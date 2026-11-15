@@ -1,0 +1,83 @@
+<% content_for :title, "Perfil" %>
+
+<%# The profile: who the person is and how much they have kept. Only the display name is editable;
+    the email is the identity that came from Google. Export and account deletion come in later
+    stories and will live here, below the counts. Sign-out lives here too, now that the screen
+    exists. %>
+<%
+  label_classes = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
+  name_error = @user.errors[:name].any?
+%>
+<div class="flex flex-col min-h-dvh bg-base-100">
+  <header class="flex items-center justify-between px-2.5 py-1.5">
+    <%# 44px touch target around the prototype's 32px circle. %>
+    <%= link_to root_path, class: "w-11 h-11 flex items-center justify-center", aria: { label: "Voltar" } do %>
+      <span class="w-8 h-8 rounded-full bg-base-200 flex items-center justify-center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </span>
+    <% end %>
+    <h1 class="font-sans text-base font-semibold text-base-content">Perfil</h1>
+    <span class="w-11 h-11" aria-hidden="true"></span>
+  </header>
+
+  <div class="flex flex-col gap-6 px-4 pt-4 pb-10">
+    <% if notice %>
+      <p role="status" class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3"><%= notice %></p>
+    <% end %>
+
+    <div class="flex flex-col items-center text-center gap-3">
+      <%= render(AvatarComponent.new(user: @user, size: 80)) %>
+      <div class="min-w-0 max-w-full">
+        <p class="font-display text-xl font-semibold text-base-content break-words"><%= @user.name_in_database.presence || "Sem nome" %></p>
+        <p class="font-mono text-xs text-[#A8917A] break-all"><%= @user.email %></p>
+      </div>
+    </div>
+
+    <dl class="grid grid-cols-2 gap-2.5">
+      <div class="rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_4px_rgba(28,20,16,.06)]">
+        <dt class="font-sans text-xs text-[#A8917A]">Memórias</dt>
+        <dd class="font-display text-2xl font-semibold text-base-content"><%= number_with_delimiter(@user.memories_count) %></dd>
+      </div>
+      <div class="rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_4px_rgba(28,20,16,.06)]">
+        <dt class="font-sans text-xs text-[#A8917A]">Fotos</dt>
+        <dd class="font-display text-2xl font-semibold text-base-content"><%= number_with_delimiter(@user.media_count) %></dd>
+      </div>
+    </dl>
+
+    <%= form_with model: @user, url: profile_path, method: :patch, class: "flex flex-col gap-3.5",
+          data: { controller: "disable-on-submit", action: "submit->disable-on-submit#disable" } do |form| %>
+      <div>
+        <%= form.label :name, "Nome de exibição", class: label_classes %>
+        <%# 16px type: iOS zooms the page into any smaller field it focuses. %>
+        <%= form.text_field :name, maxlength: User::NAME_MAX_LENGTH, autocomplete: "name",
+              aria: { describedby: [ "name_hint", ("name_error" if name_error) ].compact.join(" ") },
+              class: "w-full bg-base-200 border-[1.5px] border-transparent rounded-[10px] px-3.5 py-3 font-sans text-base text-base-content outline-none focus:border-primary" %>
+        <% if name_error %>
+          <p id="name_error" class="mt-1.5 font-sans text-[13px] text-error"><%= @user.errors.full_messages_for(:name).to_sentence %></p>
+        <% end %>
+        <p id="name_hint" class="mt-1.5 font-sans text-xs text-[#A8917A]">É como o Memora chama você. Entrar de novo com o Google não muda esse nome.</p>
+      </div>
+
+      <div>
+        <p class="<%= label_classes %>">Email</p>
+        <p class="w-full rounded-[10px] border-[1.5px] border-base-200 px-3.5 py-3 font-sans text-base text-[#6B5744] break-all"><%= @user.email %></p>
+        <p class="mt-1.5 font-sans text-xs text-[#A8917A]">Vem da sua conta Google e não pode ser alterado aqui.</p>
+      </div>
+
+      <%= form.button "Salvar nome", class: "min-h-11 rounded-xl bg-primary text-white font-sans text-sm font-medium disabled:opacity-60",
+            data: { disable_on_submit_target: "button" } %>
+    <% end %>
+
+    <%= button_to session_path, method: :delete, form_class: "pt-4 border-t border-base-300",
+          class: "w-full min-h-11 flex items-center justify-center gap-2 rounded-xl font-sans text-sm font-medium text-[#6B5744]" do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+      Sair
+    <% end %>
+  </div>
+</div>
