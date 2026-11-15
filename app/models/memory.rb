@@ -60,19 +60,19 @@ class Memory < ApplicationRecord
   # extension: a personal collection of a few hundred memories costs less to scan than a full-text
   # index costs to maintain. Accents must match ("ferias" doesn't find "férias"), a decision
   # recorded in sc-193 and the first candidate for improvement if real use asks for it.
-  # The memories filed under the category, or every memory when there's none to filter by.
-  scope :in_category, ->(category) { category ? where(category:) : all }
-
-  # The memories that happened from one date to another, either end open — by happened_on, like
-  # every product query, never created_at. Without dates, every memory.
-  scope :happened_between, ->(from, to) { from || to ? where(happened_on: from..to) : all }
-
   scope :matching, ->(term) {
     next all if term.blank?
 
     pattern = "%#{sanitize_sql_like(term.strip)}%"
     where("memories.title ILIKE :pattern OR memories.description ILIKE :pattern OR memories.location ILIKE :pattern", pattern:)
   }
+
+  # The memories filed under the category, or every memory when there's none to filter by.
+  scope :in_category, ->(category) { category ? where(category:) : all }
+
+  # The memories that happened from one date to another, either end open — by happened_on, like
+  # every product query, never created_at. Without dates, every memory.
+  scope :happened_between, ->(from, to) { from || to ? where(happened_on: from..to) : all }
 
   before_validation :default_happened_on_to_today
   before_validation :assign_new_category
