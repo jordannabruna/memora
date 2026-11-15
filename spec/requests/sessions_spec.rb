@@ -53,6 +53,17 @@ RSpec.describe "Sessions", type: :request do
       expect(response).to redirect_to(root_path)
     end
 
+    it "schedules the avatar's copy instead of downloading it during the sign-in" do
+      allow(Net::HTTP).to receive(:start)
+
+      expect {
+        get "/auth/google_oauth2/callback"
+      }.to have_enqueued_job(CopyGoogleAvatarJob)
+
+      expect(Net::HTTP).not_to have_received(:start)
+      expect(response).to redirect_to(root_path)
+    end
+
     it "recognizes the existing account on a later login, refreshing email and avatar but keeping the name" do
       existing = create(:user, google_uid: "108234567890123456789", name: "Aninha", email: "antigo@example.com",
         avatar_url: "https://old/avatar.jpg")

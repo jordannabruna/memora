@@ -1,6 +1,5 @@
-<% if image_url %>
-  <%# no-referrer: Google's avatar host refuses some requests that carry a referrer. %>
-  <%= image_tag image_url, alt: "", referrerpolicy: "no-referrer", width: @size, height: @size,
+<% if (avatar = image) %>
+  <%= image_tag avatar, alt: "", width: @size, height: @size,
         class: "shrink-0 rounded-full object-cover bg-base-200", style: style %>
 <% else %>
   <span class="shrink-0 rounded-full bg-[#FDE8C4] text-[#A85E18] font-display font-semibold flex items-center justify-center" style="<%= style %>" aria-hidden="true">

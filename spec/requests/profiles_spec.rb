@@ -21,7 +21,7 @@ RSpec.describe "Profiles", type: :request do
 
       doc = Nokogiri::HTML(response.body)
       expect(response.body).to include("Ana Souza", "ana@example.com")
-      expect(doc.at_css("img[src='https://lh3.googleusercontent.com/a/photo.jpg']")).to be_present
+      expect(response.body).not_to include("googleusercontent")
       expect(doc.css("dl div").map { _1.text.squish }).to eq([ "Memórias 2", "Fotos 3" ])
     end
 
