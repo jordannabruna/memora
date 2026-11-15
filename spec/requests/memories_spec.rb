@@ -189,6 +189,80 @@ RSpec.describe "Memories", type: :request do
       end
     end
 
+    context "when filtering" do
+      let(:viagens) { create(:category, user:, name: "Viagens") }
+
+      before do
+        sign_in_via_google
+        allow(Analytics).to receive(:capture)
+        create(:memory, user:, title: "Praia em julho", category: viagens, happened_on: Date.new(2026, 7, 12))
+        create(:memory, user:, title: "Aniversário da vó", happened_on: Date.new(2026, 9, 3))
+        create(:memory, user:, title: "Praia antiga", category: viagens, happened_on: Date.new(2025, 1, 20))
+      end
+
+      it "shows the category chips, marking the one applied" do
+        get root_path(category: viagens.id)
+
+        doc = Nokogiri::HTML(response.body)
+        expect(doc.at_css('a[aria-current="true"]').text.squish).to eq("Viagens")
+        expect(doc.at_css(%(a[href="/"])).text.squish).to eq("Todas")
+      end
+
+      it "combines the category, the period and the search, with the count" do
+        get root_path(q: "praia", category: viagens.id, from: "2026-01")
+
+        expect(response.body).to include("Praia em julho")
+        expect(response.body).not_to include("Praia antiga")
+        expect(response.body).not_to include("Aniversário da vó")
+        expect(response.body).to include("1 resultado para “praia”")
+      end
+
+      it "counts memories when only filters are applied, and names the period" do
+        get root_path(from: "2026-07", to: "2026-09")
+
+        expect(response.body).to include("2 memórias")
+        expect(response.body).to include("jul 2026 – set 2026")
+      end
+
+      it "keeps the search and the period in the category chips' links" do
+        get root_path(q: "praia", from: "2026-01")
+
+        expect(response.body).to include(%(href="/?category=#{viagens.id}&amp;from=2026-01&amp;q=praia"))
+      end
+
+      it "pages through the filtered result" do
+        stub_const("TimelinePage::PER_PAGE", 1)
+
+        get root_path(category: viagens.id, page: 2), as: :turbo_stream
+
+        expect(response.body).to include("Praia antiga")
+        expect(response.body).not_to include("Aniversário da vó")
+        expect(response.body).to include("Você chegou à sua memória mais antiga.")
+      end
+
+      it "shows the filter's own empty state, clearing the filters but keeping the search" do
+        get root_path(q: "vó", category: viagens.id)
+
+        body = response.body
+        expect(body).to include("Nenhuma memória com esses filtros")
+        expect(body).to include(%(href="/?q=v%C3%B3"))
+        expect(body).not_to include("Nenhum resultado para")
+        expect(body).not_to include("Sua primeira memória começa aqui.")
+      end
+
+      it "reports filter_applied with the kinds of filter, not their values" do
+        get root_path(category: viagens.id, from: "2026-01")
+
+        expect(Analytics).to have_received(:capture).with(user, "filter_applied", filters: %w[category period])
+      end
+
+      it "doesn't report a filter again for more pages of the same result" do
+        get root_path(category: viagens.id, page: 2)
+
+        expect(Analytics).not_to have_received(:capture)
+      end
+    end
+
     it "shows each memory's category as a colored dot named for screen readers" do
       sign_in_via_google
       create(:memory, user:, category: create(:category, user:, name: "Viagens", color: "sage"))

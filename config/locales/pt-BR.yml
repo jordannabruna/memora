@@ -8,6 +8,8 @@ pt-BR:
       short_with_year: "%-d %b %Y"
       # A timeline period's heading, e.g. "julho de 2026".
       month_and_year: "%B de %Y"
+      # A month in the period filter's summary, e.g. "jul 2026".
+      month_short: "%b %Y"
     day_names: [domingo, segunda-feira, terça-feira, quarta-feira, quinta-feira, sexta-feira, sábado]
     abbr_day_names: [dom, seg, ter, qua, qui, sex, sáb]
     month_names: [~, janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]
