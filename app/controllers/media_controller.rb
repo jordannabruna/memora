@@ -1,4 +1,4 @@
-# Adding photos to a memory's album, and showing each one in its grid. Reached through Current.user.memories, so another user's
+# Adding photos to a memory's album, showing each one in its grid and removing one. Reached through Current.user.memories, so another user's
 # memory answers 404 and nobody can put photos in an album that isn't theirs.
 class MediaController < ApplicationController
   # Receives the signed ids the browser got after uploading each file straight to the storage
@@ -23,6 +23,16 @@ class MediaController < ApplicationController
     photo = memory.album.media.find(params[:id])
 
     render PhotoTileComponent.new(media: photo, memory:), layout: false
+  end
+
+  # Removes one photo from the album and purges its file from the bucket (in the background). When
+  # it was the cover, the album hands the cover to the next photo (Media), so the memory doesn't
+  # silently lose its face on the timeline.
+  def destroy
+    memory = Current.user.memories.find(params[:memory_id])
+    memory.album.media.find(params[:id]).destroy!
+
+    redirect_to memory, notice: "Foto excluída.", status: :see_other
   end
 
   private

@@ -152,4 +152,75 @@ RSpec.describe "Media", type: :request do
       end
     end
   end
+
+  describe "DELETE /memories/:memory_id/media/:id" do
+    it "redirects to the login screen when signed out" do
+      photo = create(:media)
+
+      delete memory_media_path(photo.album.memory, photo)
+
+      expect(response).to redirect_to(login_path)
+      expect(Media.exists?(photo.id)).to be(true)
+    end
+
+    context "when signed in" do
+      before { sign_in_via_google }
+
+      it "removes the photo and purges its file and derivative from the storage service" do
+        photo = create(:media, album: memory.album)
+        photo.file.variant(:grid).processed
+        blob = photo.file.blob
+        variant_blob = photo.thumbnail.image.blob
+
+        perform_enqueued_jobs { delete memory_media_path(memory, photo) }
+
+        expect(response).to redirect_to(memory_path(memory))
+        expect(response).to have_http_status(:see_other)
+        expect(Media.exists?(photo.id)).to be(false)
+        expect(ActiveStorage::Blob.exists?(blob.id)).to be(false)
+        expect(ActiveStorage::Blob.exists?(variant_blob.id)).to be(false)
+        expect(ActiveStorage::Blob.service.exist?(blob.key)).to be(false)
+
+        follow_redirect!
+        expect(response.body).to include("Foto excluída.")
+      end
+
+      it "hands the cover to the next photo when the cover is removed" do
+        cover = create(:media, album: memory.album)
+        second = create(:media, album: memory.album)
+
+        delete memory_media_path(memory, cover)
+
+        expect(memory.album.reload.cover).to eq(second)
+      end
+
+      it "asks before deleting, saying when the photo is the cover" do
+        create(:media, album: memory.album)
+        create(:media, album: memory.album)
+
+        get memory_path(memory)
+
+        expect(response.body).to include("Excluir a foto 1? Não será possível recuperar depois. Ela é a capa: a próxima foto do álbum passa a ser a capa.")
+        expect(response.body).to include(%(data-turbo-confirm="Excluir a foto 2? Não será possível recuperar depois."))
+      end
+
+      it "responds 404 for a photo in another user's memory, deleting nothing" do
+        photo = create(:media)
+
+        delete memory_media_path(photo.album.memory, photo)
+
+        expect(response).to have_http_status(:not_found)
+        expect(Media.exists?(photo.id)).to be(true)
+      end
+
+      it "responds 404 for a photo of another album, even through the person's own memory" do
+        photo = create(:media)
+
+        delete memory_media_path(memory, photo)
+
+        expect(response).to have_http_status(:not_found)
+        expect(Media.exists?(photo.id)).to be(true)
+      end
+    end
+  end
 end

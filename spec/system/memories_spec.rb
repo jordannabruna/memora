@@ -125,6 +125,42 @@ RSpec.describe "Memories", type: :system do
     expect(page).to have_no_text("Aniversário da vó")
   end
 
+  it "deletes a memory from its detail screen after confirming what will be lost" do
+    memory = create(:memory, user: User.last, title: "Show no parque")
+    create(:media, album: memory.album)
+
+    visit memory_path(memory)
+    message = accept_confirm { click_button "Apagar memória" }
+
+    expect(message).to eq("Apagar “Show no parque” e 1 foto? Não será possível recuperar depois.")
+    expect(page).to have_text("Memória apagada.")
+    expect(page).to have_current_path(root_path)
+    expect(Memory.exists?(memory.id)).to be(false)
+  end
+
+  it "keeps the memory when the deletion isn't confirmed" do
+    memory = create(:memory, user: User.last, title: "Show no parque")
+
+    visit memory_path(memory)
+    dismiss_confirm { click_button "Apagar memória" }
+
+    expect(page).to have_css("h1", text: "Show no parque")
+    expect(Memory.exists?(memory.id)).to be(true)
+  end
+
+  it "deletes one photo of the album, the next one taking over as cover" do
+    memory = create(:memory, user: User.last)
+    create(:media, album: memory.album)
+    second = create(:media, album: memory.album)
+
+    visit memory_path(memory)
+    accept_confirm { click_button "Excluir a foto 1" }
+
+    expect(page).to have_text("Foto excluída.")
+    expect(page).to have_css("h2", text: /fotos \(1\)/i)
+    expect(memory.album.reload.cover).to eq(second)
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     category = create(:category, user: User.last, name: "a" * Category::NAME_MAX_LENGTH)

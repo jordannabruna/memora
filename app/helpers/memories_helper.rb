@@ -10,6 +10,22 @@ module MemoriesHelper
     "linear-gradient(135deg,#E8DCC4 0%,#A85E18 100%)"
   ].freeze
 
+  # The question asked before deleting a memory, naming what will be lost — the memory and how many
+  # photos — because a generic "are you sure?" doesn't give the person what they need to decide.
+  def memory_deletion_confirmation(memory)
+    photos = memory.album.media.size
+    what = photos.zero? ? "“#{memory.title}”" : "“#{memory.title}” e #{pluralize(photos, "foto")}"
+
+    "Apagar #{what}? Não será possível recuperar depois."
+  end
+
+  # The question asked before deleting one photo, saying when it's the cover and what takes its
+  # place.
+  def photo_deletion_confirmation(photo)
+    question = "Excluir a foto #{photo.position}? Não será possível recuperar depois."
+    photo.cover? ? "#{question} Ela é a capa: a próxima foto do álbum passa a ser a capa." : question
+  end
+
   # The background of the detail screen's hero while the memory has no cover photo. Picked by
   # id so the same memory always gets the same gradient.
   def memory_hero_gradient(memory)

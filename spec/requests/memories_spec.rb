@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Memories", type: :request do
+  include ActiveJob::TestHelper
+
   let(:user) { User.find_by!(google_uid: "108234567890123456789") }
 
   # How many SQL queries the block runs, leaving out schema lookups and transaction bookkeeping.
@@ -834,6 +836,79 @@ RSpec.describe "Memories", type: :request do
 
           expect(Analytics).to have_received(:capture).with(user, "filter_applied", filters: %w[category favorites])
         end
+      end
+    end
+  end
+
+  describe "DELETE /memories/:id" do
+    it "redirects to the login screen when signed out" do
+      memory = create(:memory)
+
+      delete memory_path(memory)
+
+      expect(response).to redirect_to(login_path)
+      expect(Memory.exists?(memory.id)).to be(true)
+    end
+
+    context "when signed in" do
+      before { sign_in_via_google }
+
+      it "deletes the memory with its album, photos and every file, leaving no blob behind" do
+        memory = create(:memory, user:)
+        2.times { create(:media, album: memory.album).file.variant(:grid).processed }
+        keys = ActiveStorage::Blob.pluck(:key)
+        expect(keys.size).to eq(4)
+
+        perform_enqueued_jobs { delete memory_path(memory) }
+
+        expect(Memory.exists?(memory.id)).to be(false)
+        expect(Album.count).to eq(0)
+        expect(Media.count).to eq(0)
+        expect(ActiveStorage::Attachment.count).to eq(0)
+        expect(ActiveStorage::VariantRecord.count).to eq(0)
+        expect(ActiveStorage::Blob.count).to eq(0)
+        keys.each { |key| expect(ActiveStorage::Blob.service.exist?(key)).to be(false) }
+      end
+
+      it "lands on the timeline, saying the memory was deleted" do
+        memory = create(:memory, user:)
+
+        delete memory_path(memory)
+
+        expect(response).to redirect_to(root_path)
+        expect(response).to have_http_status(:see_other)
+        follow_redirect!
+        expect(response.body).to include("Memória apagada.")
+      end
+
+      it "keeps the memory's category" do
+        category = create(:category, user:)
+        memory = create(:memory, user:, category:)
+
+        delete memory_path(memory)
+
+        expect(Category.exists?(category.id)).to be(true)
+      end
+
+      it "asks before deleting, naming the memory and how many photos go with it" do
+        memory = create(:memory, user:, title: "Show no parque")
+        3.times { create(:media, album: memory.album) }
+        empty = create(:memory, user:, title: "Sem fotos")
+
+        get memory_path(memory)
+        expect(response.body).to include("Apagar “Show no parque” e 3 fotos? Não será possível recuperar depois.")
+
+        get memory_path(empty)
+        expect(response.body).to include("Apagar “Sem fotos”? Não será possível recuperar depois.")
+      end
+
+      it "responds 404 for another user's memory, deleting nothing" do
+        other = create(:memory)
+
+        delete memory_path(other)
+
+        expect(response).to have_http_status(:not_found)
+        expect(Memory.exists?(other.id)).to be(true)
       end
     end
   end
