@@ -1,4 +1,6 @@
 require "rails_helper"
+# Fugit (a Solid Queue dependency) is only loaded lazily, so require it for the schedule check.
+require "fugit"
 
 RSpec.describe PurgeUnattachedBlobsJob, type: :job do
   include ActiveJob::TestHelper
