@@ -22,12 +22,14 @@ Rails.application.routes.draw do
   get "login" => "sessions#new", as: :login
   resource :session, only: :destroy
 
-  # The index is the timeline, also served at the root. Editing and deleting come later in the
-  # same epic.
-  resources :memories, only: %i[index new create show] do
+  # The index is the timeline, also served at the root. Deleting comes later in the same epic.
+  resources :memories, only: %i[index new create show edit update] do
     # Photos are added to the memory's album; reordering and removing them come later. show
     # answers one photo's tile, for the album grid to ask again while the photo is being prepared.
-    resources :media, only: %i[create show]
+    resources :media, only: %i[create show] do
+      # Making this photo the memory's cover: a resource of its own, not a custom action on media.
+      resource :cover, only: :create
+    end
   end
 
   # Categories are created from the memory form, together with the memory (Memory#new_category_name),

@@ -1,0 +1,9 @@
+<% content_for :title, "Editar memória" %>
+
+<%= render "memories/form", memory: @memory, categories: @categories, heading: "Editar memória", close_path: memory_path(@memory) %>
+
+<%# Outside the memory's form: each photo is a button of its own, and a form can't sit inside
+    another. %>
+<%= render "memories/cover_picker", memory: @memory %>
+
+<%= render "memories/category_delete_forms", categories: @categories %>

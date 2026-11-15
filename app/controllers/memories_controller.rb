@@ -1,8 +1,9 @@
-# The timeline, creating a memory and the detail screen the person comes back to. Every query
+# The timeline, creating and editing a memory, and the detail screen the person comes back to. Every query
 # starts from Current.user.memories, so another user's memory raises RecordNotFound and answers
 # 404 — never 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
-  before_action :set_categories, only: %i[new create]
+  before_action :set_categories, only: %i[new create edit update]
+  before_action :set_memory, only: %i[edit update]
 
   # The timeline, the signed-in home: the person's memories, most recent happening first, a page at
   # a time, each with its cover already loaded so the grid costs no query per card. The full screen
@@ -62,6 +63,21 @@ class MemoriesController < ApplicationController
     Analytics.capture(Current.user, "memory_revisited") if flash.empty?
   end
 
+  # The same form as creation, filled with the memory: a wrong date, a title typed in a hurry, a
+  # location left blank. Below it, the choice of cover among the photos already in the album.
+  def edit
+  end
+
+  # Saves the corrections and goes back to the detail screen. The notice also keeps this landing
+  # from counting as a revisit.
+  def update
+    if @memory.update(memory_params)
+      redirect_to @memory, notice: "Memória atualizada."
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
   private
 
   # Reports search_performed when a search lands on its first page: what is measured is how often
@@ -80,7 +96,12 @@ class MemoriesController < ApplicationController
     Analytics.capture(Current.user, "filter_applied", filters: @filter.applied_filters)
   end
 
-  # The attributes the creation form is allowed to set. category_id is checked against the
+  # The memory being edited, from the person's own: another person's memory answers 404.
+  def set_memory
+    @memory = Current.user.memories.find(params[:id])
+  end
+
+  # The attributes the memory form is allowed to set, creating or editing. category_id is checked against the
   # person's own categories by the model; new_category_* creates one on the spot.
   def memory_params
     params.expect(memory: %i[title description happened_on location category_id new_category_name new_category_color])

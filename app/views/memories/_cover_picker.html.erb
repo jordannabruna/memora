@@ -1,0 +1,36 @@
+<%# The choice of cover, among the photos already in the album: the photo that represents the
+    memory on the timeline and at the top of its detail screen. Each photo is a button that makes
+    it the cover; the answer redraws this picker in place (covers/create), so the memory's form
+    above keeps whatever is being typed. Always the variant, never the original — the original
+    carries the EXIF geolocation. A photo still being prepared can be chosen too; it just shows a
+    placeholder. Nothing to choose from while the album is empty.
+
+    Locals: memory. %>
+<% photos = memory.album.media.includes(Media::FILE_PRELOAD) %>
+<section id="cover-picker" class="px-4 pb-8">
+  <% if photos.any? %>
+    <h2 id="cover-picker-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]">Capa</h2>
+    <p class="font-sans text-xs text-[#A8917A] mb-2.5">A foto que representa esta memória na timeline.</p>
+
+    <ul class="grid grid-cols-3 gap-1.5" aria-labelledby="cover-picker-heading">
+      <% photos.each do |photo| %>
+        <li class="aspect-square">
+          <%= button_to memory_media_cover_path(memory, photo),
+                form_class: "w-full h-full",
+                class: "relative block w-full h-full rounded-lg overflow-hidden bg-base-200 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 #{"ring-[3px] ring-primary ring-offset-2 ring-offset-base-100" if photo.cover?}",
+                aria: { pressed: photo.cover? } do %>
+            <% if (thumbnail = photo.thumbnail) %>
+              <%= image_tag thumbnail, alt: "", loading: "lazy", class: "w-full h-full object-cover" %>
+            <% else %>
+              <span class="w-full h-full flex items-center justify-center font-sans text-[11px] text-[#A8917A]">Preparando…</span>
+            <% end %>
+            <% if photo.cover? %>
+              <span class="absolute bottom-1.5 left-1.5 rounded-full bg-[#1C1410]/70 px-2 py-0.5 font-sans text-[10px] font-medium text-white">Capa</span>
+            <% end %>
+            <span class="sr-only">Usar a foto <%= photo.position %> como capa</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

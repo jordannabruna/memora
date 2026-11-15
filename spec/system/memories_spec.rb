@@ -80,6 +80,34 @@ RSpec.describe "Memories", type: :system do
     expect(memory.reload.category).to be_nil
   end
 
+  it "edits a memory from its detail screen, keeping the shared form's fields" do
+    memory = create(:memory, user: User.last, title: "Viagem a Pirenopolis")
+
+    visit memory_path(memory)
+    find("a[aria-label='Editar memória']").click
+    fill_in "Título", with: "Viagem a Pirenópolis"
+    fill_in "Local", with: "Pirenópolis, Goiás"
+    click_button "Guardar"
+
+    expect(page).to have_css("h1", text: "Viagem a Pirenópolis")
+    expect(page).to have_text("Memória atualizada.")
+    expect(page).to have_text("Pirenópolis, Goiás")
+  end
+
+  it "chooses the cover among the album's photos without losing what was typed" do
+    memory = create(:memory, user: User.last, title: "Show no parque")
+    create(:media, album: memory.album)
+    second = create(:media, album: memory.album)
+
+    visit edit_memory_path(memory)
+    fill_in "Título", with: "Ainda digitando"
+    click_button "Usar a foto 2 como capa"
+
+    expect(page).to have_css("button[aria-pressed='true']", text: "Usar a foto 2 como capa")
+    expect(page).to have_field("Título", with: "Ainda digitando")
+    expect(memory.album.reload.cover).to eq(second)
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     category = create(:category, user: User.last, name: "a" * Category::NAME_MAX_LENGTH)

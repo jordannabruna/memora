@@ -1,4 +1,5 @@
-# Deleting one of the person's categories, from the memory form's "Editar categorias". Reached
+# Deleting one of the person's categories, from the memory form's "Editar categorias" (creating or
+# editing a memory). Reached
 # through Current.user.categories, so another person's category answers 404.
 class CategoriesController < ApplicationController
   # Deletes the category and leaves its memories without one — never deletes a memory. The form
@@ -10,7 +11,7 @@ class CategoriesController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream
-      format.html { redirect_to new_memory_path }
+      format.html { redirect_back fallback_location: new_memory_path }
     end
   end
 end

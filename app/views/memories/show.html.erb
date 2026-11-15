@@ -1,7 +1,8 @@
 <% content_for :title, @memory.title %>
 
-<%# The prototype's detail screen. Favorite, share, "Editar álbum" and "Apagar memória"
-    belong to later epics and are left out rather than rendered as dead buttons. %>
+<%# The prototype's detail screen, with editing the memory (and choosing its cover) at the top
+    right. Favorite, share, "Editar álbum" and "Apagar memória" belong to later stories and are
+    left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
       prototype's gradients. Always the variant, never the original — the original carries the
@@ -17,6 +18,15 @@
       <span class="w-9 h-9 rounded-[10px] bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </span>
+    <% end %>
+
+    <%= link_to edit_memory_path(@memory), class: "absolute top-3 right-3 z-[2] w-11 h-11 flex items-center justify-center", aria: { label: "Editar memória" } do %>
+      <span class="w-9 h-9 rounded-[10px] bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path>
         </svg>
       </span>
     <% end %>
