@@ -1,0 +1,42 @@
+<%
+  button_classes = "w-full min-h-11 rounded-xl bg-primary text-white font-sans text-sm font-medium"
+  secondary_classes = "w-full min-h-11 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]"
+%>
+<div id="export_status" aria-live="polite" class="flex flex-col gap-3">
+  <% case state %>
+  <% when :idle %>
+    <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
+      Um arquivo .zip com todas as suas fotos originais, uma pasta por memória.
+    </p>
+    <%= button_to "Gerar pacote", exports_path, class: button_classes %>
+  <% when :in_progress %>
+    <div role="status" class="flex items-start gap-3 rounded-xl bg-base-200 px-4 py-3">
+      <span class="loading loading-spinner loading-sm text-primary mt-0.5" aria-hidden="true"></span>
+      <div class="min-w-0">
+        <p class="font-sans text-sm font-medium text-base-content">Preparando seu pacote…</p>
+        <% if progress %>
+          <p class="font-mono text-[11px] text-[#A8917A] mt-0.5"><%= progress %></p>
+        <% end %>
+        <p class="font-sans text-xs text-[#A8917A] mt-1 leading-relaxed">
+          Pode levar alguns minutos. Com esta tela aberta, o aviso aparece aqui assim que ficar pronto.
+        </p>
+      </div>
+    </div>
+  <% when :completed %>
+    <p class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3">Seu pacote está pronto.</p>
+    <%= link_to download_path, class: "#{button_classes} flex items-center justify-center gap-2", data: { turbo: false } do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      Baixar pacote<% if package_size %> (<%= package_size %>)<% end %>
+    <% end %>
+    <%= button_to "Gerar um novo pacote", exports_path, class: secondary_classes %>
+  <% when :failed %>
+    <p role="alert" class="font-sans text-sm text-error bg-[#FAE8E4] rounded-xl px-4 py-3">
+      Não foi possível gerar o pacote. Suas memórias continuam guardadas; tente de novo.
+    </p>
+    <%= button_to "Tentar de novo", exports_path, class: button_classes %>
+  <% end %>
+</div>

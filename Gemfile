@@ -52,6 +52,9 @@ gem "image_processing", "~> 1.2"
 # Amazon S3 as the Active Storage service in production [https://guides.rubyonrails.org/active_storage_overview.html#s3-service-amazon-s3-and-s3-compatible-apis]
 gem "aws-sdk-s3", require: false
 
+# Builds the export package's .zip — Rails has no zip writer of its own [https://github.com/rubyzip/rubyzip]
+gem "rubyzip", "~> 3.0", require: "zip"
+
 # One JSON line per request in production, instead of Rails' multi-line default [https://github.com/roidrage/lograge]
 gem "lograge"
 # Error tracking with stacktrace and context; a no-op without SENTRY_DSN [https://docs.sentry.io/platforms/ruby/guides/rails/]

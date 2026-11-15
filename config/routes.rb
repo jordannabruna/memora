@@ -26,6 +26,12 @@ Rails.application.routes.draw do
   # resource with no id in the URL. Export and account deletion will live on it.
   resource :profile, only: %i[show update]
 
+  # Asking for a package of everything kept (built in the background), and downloading it once
+  # ready — the download a resource of its own under the export.
+  resources :exports, only: :create do
+    resource :download, only: :show, module: :exports
+  end
+
   # The index is the timeline, also served at the root.
   resources :memories do
     # Photos are added to and removed from the memory's album; reordering comes later. show
