@@ -689,4 +689,152 @@ RSpec.describe "Memories", type: :request do
       end
     end
   end
+
+  describe "favorites" do
+    let(:memory) { create(:memory, user:, title: "Show no parque") }
+
+    it "redirects to the login screen when signed out" do
+      other = create(:memory)
+
+      post memory_favorite_path(other)
+
+      expect(response).to redirect_to(login_path)
+      expect(other.reload).not_to be_favorite
+    end
+
+    context "when signed in" do
+      before do
+        sign_in_via_google
+        allow(Analytics).to receive(:capture)
+      end
+
+      it "marks the memory as a favorite, swapping only its star" do
+        post memory_favorite_path(memory), as: :turbo_stream
+
+        expect(memory.reload).to be_favorite
+        expect(response.media_type).to eq(Mime[:turbo_stream])
+        expect(response.body).to include(%(target="favorite_memory_#{memory.id}"))
+        expect(response.body).to include(%(aria-pressed="true"))
+        expect(response.body).to include(%(name="_method" value="delete"))
+      end
+
+      it "takes the memory out of the favorites" do
+        memory.update!(favorite: true)
+
+        delete memory_favorite_path(memory), as: :turbo_stream
+
+        expect(memory.reload).not_to be_favorite
+        expect(response.body).to include(%(aria-pressed="false"))
+      end
+
+      it "keeps the mark when it's sent twice, rather than flipping it back" do
+        2.times { post memory_favorite_path(memory), as: :turbo_stream }
+
+        expect(memory.reload).to be_favorite
+      end
+
+      it "goes back to the page the person was on without Turbo" do
+        post memory_favorite_path(memory), headers: { "HTTP_REFERER" => root_url(q: "show") }
+
+        expect(response).to redirect_to(root_url(q: "show"))
+        expect(memory.reload).to be_favorite
+      end
+
+      it "offers the star on the timeline card and on the detail, outside the edit form" do
+        memory
+
+        get root_path
+        expect(response.body).to include(%(action="#{memory_favorite_path(memory)}"))
+
+        get memory_path(memory)
+        expect(response.body).to include(%(action="#{memory_favorite_path(memory)}"))
+
+        get edit_memory_path(memory)
+        expect(response.body).not_to include(memory_favorite_path(memory))
+      end
+
+      it "responds 404 for another user's memory, changing nothing" do
+        other = create(:memory)
+
+        post memory_favorite_path(other)
+        expect(response).to have_http_status(:not_found)
+
+        other.update!(favorite: true)
+        delete memory_favorite_path(other)
+        expect(response).to have_http_status(:not_found)
+        expect(other.reload).to be_favorite
+      end
+
+      describe "the favorites filter on the timeline" do
+        let(:viagens) { create(:category, user:, name: "Viagens") }
+
+        before do
+          create(:memory, user:, title: "Praia em julho", category: viagens, favorite: true, happened_on: Date.new(2026, 7, 12))
+          create(:memory, user:, title: "Praia antiga", category: viagens, happened_on: Date.new(2025, 1, 20))
+          create(:memory, user:, title: "Aniversário da vó", favorite: true, happened_on: Date.new(2026, 9, 3))
+        end
+
+        it "shows only the favorites, marking the chip" do
+          get root_path(favorites: 1)
+
+          doc = Nokogiri::HTML(response.body)
+          expect(doc.at_css('a[aria-current="true"]').text.squish).to eq("Favoritas")
+          expect(response.body).to include("Praia em julho", "Aniversário da vó")
+          expect(response.body).not_to include("Praia antiga")
+          expect(response.body).to include("2 memórias")
+        end
+
+        it "combines with a category and the search" do
+          get root_path(favorites: 1, category: viagens.id, q: "praia")
+
+          expect(response.body).to include("Praia em julho")
+          expect(response.body).not_to include("Praia antiga")
+          expect(response.body).not_to include("Aniversário da vó")
+          expect(response.body).to include("1 resultado para “praia”")
+        end
+
+        it "keeps the favorites in the category chips' links, and the category in the favorites chip's" do
+          get root_path(favorites: 1)
+          expect(response.body).to include(%(href="/?category=#{viagens.id}&amp;favorites=1"))
+
+          get root_path(category: viagens.id)
+          expect(response.body).to include(%(href="/?category=#{viagens.id}&amp;favorites=1"))
+        end
+
+        it "turns off from its own chip, keeping the other filters" do
+          get root_path(favorites: 1, category: viagens.id)
+
+          expect(Nokogiri::HTML(response.body).css("nav a").map { _1["href"] }).to include("/?category=#{viagens.id}")
+        end
+
+        it "keeps the favorites through a search or a period, in a hidden field" do
+          get root_path(favorites: 1)
+
+          expect(response.body).to include(%(<input type="hidden" name="favorites" value="1"))
+        end
+
+        it "shows the filter's empty state, clearing the favorites too" do
+          get root_path(favorites: 1, from: "2020-01", to: "2020-12", q: "praia")
+
+          expect(response.body).to include("Nenhuma memória com esses filtros")
+          expect(response.body).to include(%(href="/?q=praia"))
+        end
+
+        it "pages through the favorites, not the whole timeline" do
+          stub_const("TimelinePage::PER_PAGE", 1)
+
+          get root_path(favorites: 1, page: 2), as: :turbo_stream
+
+          expect(response.body).to include("Praia em julho")
+          expect(response.body).not_to include("Praia antiga")
+        end
+
+        it "reports filter_applied naming the favorites" do
+          get root_path(favorites: 1, category: viagens.id)
+
+          expect(Analytics).to have_received(:capture).with(user, "filter_applied", filters: %w[category favorites])
+        end
+      end
+    end
+  end
 end

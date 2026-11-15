@@ -108,6 +108,23 @@ RSpec.describe "Memories", type: :system do
     expect(memory.album.reload.cover).to eq(second)
   end
 
+  it "favorites a memory from the timeline without reloading it, then filters the favorites" do
+    create(:memory, user: User.last, title: "Show no parque")
+    create(:memory, user: User.last, title: "Aniversário da vó")
+
+    visit root_path
+    page.execute_script("window.__sameVisit = true")
+    click_button "Favoritar Show no parque"
+
+    expect(page).to have_css("button[aria-pressed='true']", text: "Favoritar Show no parque")
+    expect(page.evaluate_script("window.__sameVisit")).to be(true)
+
+    click_link "Favoritas"
+
+    expect(page).to have_text("Show no parque")
+    expect(page).to have_no_text("Aniversário da vó")
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     category = create(:category, user: User.last, name: "a" * Category::NAME_MAX_LENGTH)

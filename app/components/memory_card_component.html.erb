@@ -1,3 +1,6 @@
+<%# The star sits beside the link rather than inside it — a button can't live inside a link — and
+    floats over the cover's top right corner. %>
+<div class="relative">
 <%= link_to memory_path(@memory),
       class: "block bg-white rounded-2xl overflow-hidden shadow-[0_1px_4px_rgba(28,20,16,.06),0_4px_16px_rgba(28,20,16,.06)] transition-transform duration-[120ms] active:scale-[0.97]" do %>
   <% cover_image = cover %>
@@ -25,3 +28,8 @@
     <% end %>
   </div>
 <% end %>
+
+  <div class="absolute top-0 right-0">
+    <%= render(FavoriteButtonComponent.new(memory: @memory)) %>
+  </div>
+</div>

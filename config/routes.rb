@@ -30,6 +30,11 @@ Rails.application.routes.draw do
       # Making this photo the memory's cover: a resource of its own, not a custom action on media.
       resource :cover, only: :create
     end
+
+    # Marking the memory as a favorite (create) and unmarking it (destroy): a resource of its own
+    # rather than a toggle action, and each request says what it wants, so a double tap or a stale
+    # tab can't flip it back by accident.
+    resource :favorite, only: %i[create destroy]
   end
 
   # Categories are created from the memory form, together with the memory (Memory#new_category_name),

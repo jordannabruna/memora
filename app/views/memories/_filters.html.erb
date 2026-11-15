@@ -1,12 +1,14 @@
-<%# How the timeline is narrowed: the search field of the prototype's "Buscar" screen, the category
-    chips of its home and a period. One plain GET form, so every filter goes to the URL (q,
-    category, from, to) and the result reloads and comes back with the back button. Submitting
+<%# How the timeline is narrowed: the search field of the prototype's "Buscar" screen, the
+    favorites and category chips of its home and a period. One plain GET form, so every filter
+    goes to the URL (q, category, from, to, favorites) and the result reloads and comes back with
+    the back button. Submitting
     drops any ?page=, since a changed filter starts on its first page, and (clean-query) any
     filter left empty, so the URL only says what is applied.
 
-    The category chips are links rather than inputs: picking one applies it at once, keeping the
-    search and the period. The form carries the applied category in a hidden field, so searching or
-    setting a period keeps it too. Text fields use 16px type, because iOS zooms the page into any
+    The chips are links rather than inputs: picking one applies it at once, keeping everything else.
+    "Favoritas" turns on and off on its own, combining with any category. The form carries the
+    applied category and favorites in hidden fields, so searching or setting a period keeps them
+    too. Text fields use 16px type, because iOS zooms the page into any
     smaller field it focuses.
 
     Locals: filter (TimelineFilter), categories (the person's, in order). %>
@@ -20,6 +22,9 @@
       data: { controller: "clean-query", action: "submit->clean-query#submit" } do |form| %>
   <% if filter.category %>
     <%= hidden_field_tag :category, filter.category.id, id: nil %>
+  <% end %>
+  <% if filter.favorites %>
+    <%= hidden_field_tag :favorites, "1", id: nil %>
   <% end %>
 
   <div class="px-4">
@@ -46,10 +51,22 @@
     </div>
   </div>
 
-  <% if categories.any? %>
-    <%# Scrolls sideways on a phone rather than wrapping, like the prototype's chips. Each chip is a
-        44px-tall target around its 36px face. %>
-    <nav aria-label="Filtrar por categoria" class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+  <%# Scrolls sideways on a phone rather than wrapping, like the prototype's chips. Each chip is a
+      44px-tall target around its 36px face. "Favoritas" comes first and is always there; the
+      category chips only once the person has categories. %>
+  <nav aria-label="Filtrar memórias" class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <%= link_to root_path(filter.to_params(favorites: (filter.favorites ? nil : "1"))), class: "shrink-0 flex items-center min-h-11",
+          aria: { current: (true if filter.favorites) } do %>
+      <span class="<%= filter.favorites ? chip_active : chip_idle %>">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="<%= filter.favorites ? "currentColor" : "none" %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        Favoritas
+      </span>
+    <% end %>
+
+    <% if categories.any? %>
+      <span class="shrink-0 self-center w-px h-5 bg-base-300" aria-hidden="true"></span>
       <%= link_to root_path(filter.to_params(category: nil)), class: "shrink-0 flex items-center min-h-11",
             aria: { current: (true unless filter.category) } do %>
         <span class="<%= filter.category ? chip_idle : chip_active %>">Todas</span>
@@ -64,8 +81,8 @@
           </span>
         <% end %>
       <% end %>
-    </nav>
-  <% end %>
+    <% end %>
+  </nav>
 
   <%# Closed even while a period is applied: its summary already says which, and the open panel
       would push the timeline down a phone's whole screen. %>

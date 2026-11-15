@@ -50,7 +50,7 @@
       <%# A category or period that leaves nothing gets the filter's empty state, which clears them;
           a search alone gets its own, which shows the term. %>
       <% if @filter.filtering? %>
-        <%= render(EmptyFilterComponent.new(clear_url: root_path(@filter.to_params(category: nil, from: nil, to: nil)))) %>
+        <%= render(EmptyFilterComponent.new(clear_url: root_path(@filter.to_params(category: nil, from: nil, to: nil, favorites: nil)))) %>
       <% else %>
         <%= render(EmptySearchComponent.new(query: @filter.query)) %>
       <% end %>
