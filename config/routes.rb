@@ -22,6 +22,10 @@ Rails.application.routes.draw do
   get "login" => "sessions#new", as: :login
   resource :session, only: :destroy
 
+  # The signed-in person's own profile: there is only ever one, Current.user's, so a singular
+  # resource with no id in the URL. Export and account deletion will live on it.
+  resource :profile, only: %i[show update]
+
   # The index is the timeline, also served at the root.
   resources :memories do
     # Photos are added to and removed from the memory's album; reordering comes later. show

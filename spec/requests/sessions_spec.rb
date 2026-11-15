@@ -53,17 +53,27 @@ RSpec.describe "Sessions", type: :request do
       expect(response).to redirect_to(root_path)
     end
 
-    it "recognizes the existing account on a later login, refreshing name and avatar" do
-      existing = create(:user, google_uid: "108234567890123456789", name: "Nome antigo", avatar_url: "https://old/avatar.jpg")
+    it "recognizes the existing account on a later login, refreshing email and avatar but keeping the name" do
+      existing = create(:user, google_uid: "108234567890123456789", name: "Aninha", email: "antigo@example.com",
+        avatar_url: "https://old/avatar.jpg")
 
       expect {
         get "/auth/google_oauth2/callback"
       }.not_to change(User, :count)
 
       existing.reload
-      expect(existing.name).to eq("Ana Souza")
+      expect(existing.name).to eq("Aninha")
+      expect(existing.email).to eq("ana@example.com")
       expect(existing.avatar_url).to eq("https://lh3.googleusercontent.com/a/photo.jpg")
       expect(session[:user_id]).to eq(existing.id)
+    end
+
+    it "fills in the name from Google when the existing account has none" do
+      existing = create(:user, google_uid: "108234567890123456789", name: nil)
+
+      get "/auth/google_oauth2/callback"
+
+      expect(existing.reload.name).to eq("Ana Souza")
     end
   end
 

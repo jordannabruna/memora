@@ -50,6 +50,9 @@ pt-BR:
         color: "Cor"
       media:
         file: "Arquivo"
+      user:
+        name: "Nome"
+        email: "Email"
   # The names of the category palette's tones (Category::COLORS), read to screen readers by the
   # color picker.
   category_colors:
