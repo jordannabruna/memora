@@ -1,6 +1,7 @@
-# The person's picture: the avatar that came from Google or, without one, the first letter of their
-# name on a warm tone. Decorative — wherever it appears, the name or a label next to it already
-# says whose it is. For now the image is Google's own URL; sc-271 copies it into the app's storage.
+# The person's picture: the app's own copy of their Google avatar or, while there is none (not
+# copied yet, or the download failed), the first letter of their name on a warm tone. Always served
+# from the app's storage, never from Google's URL. Decorative — wherever it appears, the name or a
+# label next to it already says whose it is.
 class AvatarComponent < ViewComponent::Base
   # size is the diameter in pixels.
   def initialize(user:, size:)
@@ -8,9 +9,9 @@ class AvatarComponent < ViewComponent::Base
     @size = size
   end
 
-  # Google's avatar URL, or nil when there is none.
-  def image_url
-    @user.avatar_url.presence
+  # The avatar's derivative, or nil when it isn't available.
+  def image
+    @user.avatar_thumbnail
   end
 
   # The fallback: the name's first letter, or nothing when there is no name either.

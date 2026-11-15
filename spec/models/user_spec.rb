@@ -53,6 +53,59 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "avatar" do
+    include ActiveJob::TestHelper
+
+    let(:user) { create(:user) }
+    let(:image) { GoogleAvatar::Image.new(io: StringIO.new(file_fixture("photo.jpg").binread), content_type: "image/jpeg") }
+
+    it "schedules the copy while the account has no avatar of its own and Google gave one" do
+      expect { user.copy_avatar_later }.to have_enqueued_job(CopyGoogleAvatarJob).with(user)
+    end
+
+    it "schedules nothing without a Google URL, or once the copy exists" do
+      user.update!(avatar_url: nil)
+      expect { user.copy_avatar_later }.not_to have_enqueued_job(CopyGoogleAvatarJob)
+
+      user.update!(avatar_url: "https://lh3.googleusercontent.com/a/photo.jpg")
+      user.avatar.attach(io: image.io, filename: "avatar", content_type: "image/jpeg")
+      expect { user.copy_avatar_later }.not_to have_enqueued_job(CopyGoogleAvatarJob)
+    end
+
+    it "attaches the downloaded image, telling it worked" do
+      allow_any_instance_of(GoogleAvatar).to receive(:download).and_return(image)
+
+      expect(user.copy_avatar_from_google).to be(true)
+      expect(user.avatar.blob.content_type).to eq("image/jpeg")
+    end
+
+    it "leaves the account without an avatar when the download fails" do
+      allow_any_instance_of(GoogleAvatar).to receive(:download).and_return(nil)
+
+      expect(user.copy_avatar_from_google).to be(false)
+      expect(user.avatar).not_to be_attached
+    end
+
+    it "shows only the derivative, once the background job has generated it" do
+      expect(user.avatar_thumbnail).to be_nil
+
+      user.avatar.attach(io: image.io, filename: "avatar", content_type: "image/jpeg")
+      expect(user.avatar_thumbnail).to be_nil
+
+      user.avatar.variant(:thumb).processed
+      expect(user.avatar_thumbnail).to be_present
+    end
+
+    it "is purged with the account" do
+      user.avatar.attach(io: image.io, filename: "avatar", content_type: "image/jpeg")
+      blob = user.avatar.blob
+
+      perform_enqueued_jobs { user.destroy! }
+
+      expect(ActiveStorage::Blob.exists?(blob.id)).to be(false)
+    end
+  end
+
   describe "#memories_count and #media_count" do
     it "count only the person's memories and their photos across every album" do
       user = create(:user)

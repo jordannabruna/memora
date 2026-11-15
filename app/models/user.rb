@@ -25,6 +25,13 @@ class User < ApplicationRecord
   # cascade above.
   has_many :categories, dependent: :destroy
 
+  # The product's own copy of the person's Google avatar, so screens never depend on a remote link
+  # that changes or disappears. Screens show this derivative, cropped square and saved without
+  # metadata, generated in the background as soon as the copy is attached. Purged with the account.
+  has_one_attached :avatar do |attachable|
+    attachable.variant :thumb, resize_to_fill: [ 160, 160 ], saver: { strip: true }, preprocessed: true
+  end
+
   # The longest display name the profile accepts; it still fits the timeline's greeting on a phone.
   NAME_MAX_LENGTH = 60
 
@@ -38,16 +45,46 @@ class User < ApplicationRecord
   validates :name, presence: true, on: :profile
 
   # Finds the account by google_uid (present since the first login) or creates it, refreshing
-  # email and avatar every time so a change on Google's side is reflected here too. The name comes
-  # from Google only when the account has none yet: the person can change it on the profile, and
-  # whoever changed it here outranks Google on the next login.
+  # email and the avatar's URL every time so a change on Google's side is reflected here too. The
+  # name comes from Google only when the account has none yet: the person can change it on the
+  # profile, and whoever changed it here outranks Google on the next login. The avatar itself is
+  # copied in the background, never inside the sign-in.
   def self.from_omniauth(auth)
     user = find_or_initialize_by(google_uid: auth.uid)
     user.name = auth.info.name if user.name.blank?
     user.email = auth.info.email
     user.avatar_url = auth.info.image
     user.save!
+    user.copy_avatar_later
     user
+  end
+
+  # Schedules the copy of the Google avatar while the account has none of its own. That's once,
+  # when the account is created — and again on a later sign-in if an earlier attempt failed, or
+  # for accounts created before avatars were copied.
+  def copy_avatar_later
+    CopyGoogleAvatarJob.perform_later(self) if avatar_url.present? && !avatar.attached?
+  end
+
+  # Downloads the avatar from Google and attaches it, telling whether the account has its copy
+  # now. A failed download leaves the account as it was, with the default avatar on screen.
+  def copy_avatar_from_google
+    return true if avatar.attached?
+
+    image = GoogleAvatar.new(avatar_url).download
+    return false unless image
+
+    avatar.attach(io: image.io, filename: "avatar", content_type: image.content_type)
+    true
+  end
+
+  # The avatar's derivative to show, or nil while there is no copy or its derivative is still being
+  # generated — screens then show the default avatar rather than making the web process generate it.
+  def avatar_thumbnail
+    return unless avatar.attached?
+
+    variant = avatar.variant(:thumb)
+    variant if variant.image&.attached?
   end
 
   # How many memories the person has kept — the size of what they built, shown on the profile and
