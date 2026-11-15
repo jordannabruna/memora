@@ -43,6 +43,9 @@ class Media < ApplicationRecord
 
   before_validation :take_next_position, :become_cover_of_an_empty_album, on: :create
 
+  # Not when the whole album is going away with its memory: there is no next photo to speak of.
+  after_destroy :hand_cover_to_the_next_photo, if: :cover?, unless: :destroyed_by_association
+
   validate :file_is_an_acceptable_image
 
   # The derivative to show, or nil while the background job hasn't generated it yet. Screens ask
@@ -66,6 +69,17 @@ class Media < ApplicationRecord
   # The first photo of an album is its cover until the person picks another one.
   def become_cover_of_an_empty_album
     self.cover = true if album && !album.media.exists?
+  end
+
+  # A deleted cover passes the cover on to the album's next photo in order, so the memory keeps
+  # a face on the timeline instead of losing it silently. Locked, like the uploads, so two photos
+  # removed at once can't leave the album without a cover.
+  def hand_cover_to_the_next_photo
+    album.with_lock do
+      next if album.media.exists?(cover: true)
+
+      album.media.first&.update!(cover: true)
+    end
   end
 
   # Runs at attach time, on what Active Storage identified from the file's first bytes rather

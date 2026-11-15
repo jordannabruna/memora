@@ -1,9 +1,9 @@
-# The timeline, creating and editing a memory, and the detail screen the person comes back to. Every query
+# The timeline, creating, editing and deleting a memory, and the detail screen the person comes back to. Every query
 # starts from Current.user.memories, so another user's memory raises RecordNotFound and answers
 # 404 — never 403, which would confirm that the id exists.
 class MemoriesController < ApplicationController
   before_action :set_categories, only: %i[new create edit update]
-  before_action :set_memory, only: %i[edit update]
+  before_action :set_memory, only: %i[edit update destroy]
 
   # The timeline, the signed-in home: the person's memories, most recent happening first, a page at
   # a time, each with its cover already loaded so the grid costs no query per card. The full screen
@@ -26,8 +26,13 @@ class MemoriesController < ApplicationController
         report_search
         report_filter
       end
-      format.turbo_stream do
-        @page = TimelinePage.new(memories, page: params[:page])
+      # Only for "load more", which always asks for a page. Turbo follows the redirect of a form
+      # (deleting a memory lands here) still accepting Turbo Streams, and that landing must be the
+      # full timeline, not a page appended to a screen that isn't there.
+      if params[:page].present?
+        format.turbo_stream do
+          @page = TimelinePage.new(memories, page: params[:page])
+        end
       end
     end
   end
@@ -78,6 +83,14 @@ class MemoriesController < ApplicationController
     end
   end
 
+  # Deletes the memory for real, not an archive: its album, photos and their files go with it
+  # (each file purged from the bucket in the background), so nothing is left billed that no screen
+  # can reach. Confirmed on the detail screen first, naming what will be lost.
+  def destroy
+    @memory.destroy!
+    redirect_to root_path, notice: "Memória apagada.", status: :see_other
+  end
+
   private
 
   # Reports search_performed when a search lands on its first page: what is measured is how often
@@ -96,7 +109,7 @@ class MemoriesController < ApplicationController
     Analytics.capture(Current.user, "filter_applied", filters: @filter.applied_filters)
   end
 
-  # The memory being edited, from the person's own: another person's memory answers 404.
+  # The memory being edited or deleted, from the person's own: another person's memory answers 404.
   def set_memory
     @memory = Current.user.memories.find(params[:id])
   end

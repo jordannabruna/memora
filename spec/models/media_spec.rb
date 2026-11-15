@@ -54,6 +54,37 @@ RSpec.describe Media, type: :model do
       expect(second).not_to be_cover
     end
 
+    it "passes to the next photo in order when the cover is deleted" do
+      first, second, third = create(:media, album:), create(:media, album:), create(:media, album:)
+
+      first.destroy!
+
+      expect(second.reload).to be_cover
+      expect(third.reload).not_to be_cover
+    end
+
+    it "stays where it is when another photo is deleted" do
+      first, second = create(:media, album:), create(:media, album:)
+
+      second.destroy!
+
+      expect(first.reload).to be_cover
+    end
+
+    it "leaves the album without a cover only when its last photo is deleted" do
+      create(:media, album:).destroy!
+
+      expect(album.reload.cover).to be_nil
+    end
+
+    it "isn't handed on while the whole album is being destroyed" do
+      create(:media, album:)
+      create(:media, album:)
+
+      expect { album.destroy! }.not_to raise_error
+      expect(Media.count).to eq(0)
+    end
+
     it "can't be held by two photos of the same album" do
       create(:media, album:)
       second = create(:media, album:)

@@ -1,8 +1,8 @@
 <% content_for :title, @memory.title %>
 
 <%# The prototype's detail screen, with the favorite star and editing the memory (and choosing its
-    cover) at the top right. Share, "Editar álbum" and "Apagar memória" belong to later stories and are
-    left out rather than rendered as dead buttons. %>
+    cover) at the top right, and deleting it (or one of its photos) further down. Share and
+    "Editar álbum" belong to later stories and are left out rather than rendered as dead buttons. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
       prototype's gradients. Always the variant, never the original — the original carries the
@@ -106,8 +106,22 @@
         <%# The album's default layout: two columns, in upload order. %>
         <ul class="grid grid-cols-2 gap-1.5 mb-4">
           <% album.media.each do |photo| %>
-            <li class="aspect-square rounded-lg overflow-hidden bg-base-200">
+            <li class="relative aspect-square rounded-lg overflow-hidden bg-base-200">
               <%= render(PhotoTileComponent.new(media: photo, memory: @memory)) %>
+              <%# Outside the tile's frame, which swaps itself while the photo is being prepared. A
+                  44px target around a 28px glass circle, confirmed before anything is deleted. %>
+              <%= button_to memory_media_path(@memory, photo), method: :delete,
+                    form_class: "absolute top-0 right-0",
+                    class: "w-11 h-11 flex items-center justify-center",
+                    form: { data: { turbo_confirm: photo_deletion_confirmation(photo) } } do %>
+                <span class="sr-only">Excluir a foto <%= photo.position %></span>
+                <span class="w-7 h-7 rounded-full bg-[#1C1410]/45 backdrop-blur-sm flex items-center justify-center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+                  </svg>
+                </span>
+              <% end %>
             </li>
           <% end %>
         </ul>
@@ -115,5 +129,18 @@
         <%= render(PhotoUploadComponent.new(memory: @memory)) %>
       <% end %>
     </section>
+
+    <%# Deleting is for real and can't be undone, so it sits apart at the end of the screen and the
+        confirmation names the memory and how many photos go with it. %>
+    <%= button_to memory_path(@memory), method: :delete,
+          form_class: "mt-4 pt-4 border-t border-base-300",
+          class: "w-full min-h-11 flex items-center justify-center gap-2 rounded-xl font-sans text-sm font-medium text-error",
+          form: { data: { turbo_confirm: memory_deletion_confirmation(@memory) } } do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+      </svg>
+      Apagar memória
+    <% end %>
   </div>
 </div>
