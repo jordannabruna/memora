@@ -335,7 +335,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 
 ## 16. Pontos em aberto
 
-1. **Disco efêmero do Render no plano gratuito.** Decide se o zip da exportação pode ser montado localmente ou precisa ser escrito em streaming para o storage conforme lê do S3. Muda a implementação inteira da sc-276; decidir na sprint 1 e registrar na story
+1. ~~**Disco efêmero do Render no plano gratuito.**~~ Decidido na sc-276, com medição em produção em 2026-11-15: 75,5 GB livres em `/tmp` (disco do host, compartilhado e não garantido) e 512 MB de memória. O zip é montado num arquivo temporário local, um original por vez escrito em pedaços, enviado ao S3 ao final e apagado em seguida. Streaming direto para o S3 sem passar pelo disco fica como trabalho futuro para acervos grandes; a montagem fica num PORO que só recebe onde escrever, para a troca não mexer em estados, job ou tela
 2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
 3. **Valores neutros dos ajustes.** Definir faixa e valor neutro de `brightness`, `contrast` e `saturation` (sugestão: `0` neutro, de `-100` a `100`) na sc-111, já que o álbum nasce com eles
 4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`

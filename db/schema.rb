@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_195833) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_233302) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -63,6 +63,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_195833) do
     t.index "user_id, lower((name)::text)", name: "index_categories_on_user_id_and_lower_name", unique: true
   end
 
+  create_table "exports", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "status", default: "requested", null: false
+    t.integer "memories_total", default: 0, null: false
+    t.integer "memories_done", default: 0, null: false
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_exports_on_user_id"
+  end
+
   create_table "media", force: :cascade do |t|
     t.bigint "album_id", null: false
     t.boolean "cover", default: false, null: false
@@ -102,6 +113,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_195833) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "albums", "memories"
   add_foreign_key "categories", "users"
+  add_foreign_key "exports", "users"
   add_foreign_key "media", "albums"
   add_foreign_key "memories", "categories", on_delete: :nullify
   add_foreign_key "memories", "users"

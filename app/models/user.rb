@@ -24,6 +24,8 @@ class User < ApplicationRecord
   # destroy, so deleting the account leaves no category behind; the memories go with their own
   # cascade above.
   has_many :categories, dependent: :destroy
+  # destroy, so each package's file is purged from the bucket with the account.
+  has_many :exports, dependent: :destroy
 
   # The product's own copy of the person's Google avatar, so screens never depend on a remote link
   # that changes or disappears. Screens show this derivative, cropped square and saved without
@@ -91,6 +93,11 @@ class User < ApplicationRecord
   # weighed by the account deletion's confirmation.
   def memories_count
     memories.count
+  end
+
+  # The person's most recent export, which the profile screen shows, or nil when they never asked.
+  def latest_export
+    exports.order(:id).last
   end
 
   # How many photos the person has across all their albums, in one query.

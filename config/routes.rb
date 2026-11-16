@@ -26,9 +26,11 @@ Rails.application.routes.draw do
   # resource with no id in the URL. Export and account deletion will live on it.
   resource :profile, only: %i[show update]
 
-  # Temporary: reports the Render instance's ephemeral disk and memory, to decide how sc-276 builds
-  # the export package. Removed once the numbers are recorded.
-  resource :disk_check, only: :show
+  # Asking for a package of everything kept (built in the background), and downloading it once
+  # ready — the download a resource of its own under the export.
+  resources :exports, only: :create do
+    resource :download, only: :show, module: :exports
+  end
 
   # The index is the timeline, also served at the root.
   resources :memories do
