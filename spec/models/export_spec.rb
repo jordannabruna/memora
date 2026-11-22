@@ -1,10 +1,32 @@
 require "rails_helper"
 require "turbo/broadcastable/test_helper"
 
+# == Schema Information
+#
+# Table name: exports
+#
+#  id             :bigint           not null, primary key
+#  expires_at     :datetime
+#  memories_done  :integer          default(0), not null
+#  memories_total :integer          default(0), not null
+#  status         :string           default("requested"), not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  user_id        :bigint           not null
+#
+# Indexes
+#
+#  index_exports_on_user_id  (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id)
+#
 RSpec.describe Export, type: :model do
   include ActiveJob::TestHelper
   include ActionCable::TestHelper
   include Turbo::Broadcastable::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
 
@@ -59,6 +81,24 @@ RSpec.describe Export, type: :model do
     end
   end
 
+  describe "#expired? and .expired" do
+    it "is a finished package whose window to download has closed" do
+      expired = create(:export, user:, status: :completed, expires_at: 1.minute.ago)
+      available = create(:export, user:, status: :completed, expires_at: 1.minute.from_now)
+
+      expect(expired).to be_expired
+      expect(available).not_to be_expired
+      expect(described_class.expired).to contain_exactly(expired)
+    end
+
+    it "never applies to an export that didn't finish" do
+      failed = create(:export, user:, status: :failed, expires_at: 1.minute.ago)
+
+      expect(failed).not_to be_expired
+      expect(described_class.expired).to be_empty
+    end
+  end
+
   describe "#generate!" do
     let(:export) { create(:export, user:) }
 
@@ -66,6 +106,14 @@ RSpec.describe Export, type: :model do
       memory = create(:memory, user:)
       create(:media, album: memory.album)
       create(:memory, user:)
+    end
+
+    it "makes the finished package available for a week" do
+      freeze_time do
+        export.generate!
+
+        expect(export.reload.expires_at).to eq(7.days.from_now)
+      end
     end
 
     it "builds and attaches the package, counting the memories as it goes" do

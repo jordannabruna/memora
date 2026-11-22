@@ -70,6 +70,24 @@ RSpec.describe "Exports", type: :request do
 
       expect(response.body).to include("Seu pacote está pronto.", %(href="#{export_download_path(export)}"))
     end
+
+    it "says for how long the package can be downloaded" do
+      export = create(:export, user:, status: :completed, expires_at: 7.days.from_now)
+      export.package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
+
+      get profile_path
+
+      expect(response.body).to include("Disponível por mais 7 dias.")
+    end
+
+    it "explains that the package expired, with a way to ask for a new one" do
+      create(:export, user:, status: :completed, expires_at: 1.day.ago)
+
+      get profile_path
+
+      expect(response.body).to include("Seu último pacote expirou.", "Gerar um novo pacote")
+      expect(response.body).not_to include("Baixar pacote")
+    end
   end
 
   describe "GET /exports/:export_id/download" do
@@ -88,6 +106,23 @@ RSpec.describe "Exports", type: :request do
     it "responds 404 for another person's export" do
       export = create(:export, status: :completed)
       export.package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
+
+      get export_download_path(export)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "sends an expired package's owner back to the profile, which explains it, instead of the file" do
+      export = create(:export, user:, status: :completed, expires_at: 1.minute.ago)
+      export.package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
+
+      get export_download_path(export)
+
+      expect(response).to redirect_to(profile_path)
+    end
+
+    it "responds 404 for another person's expired export too" do
+      export = create(:export, status: :completed, expires_at: 1.minute.ago)
 
       get export_download_path(export)
 
