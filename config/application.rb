@@ -59,5 +59,15 @@ module Memora
     # ViewComponent only autoloads preview paths when previews are enabled (dev/test, never
     # production), and spec/ is excluded from the production Docker image (.dockerignore).
     config.view_component.previews.paths << Rails.root.join("spec/components/previews").to_s
+
+    # Variants are generated with shrink-on-load (ShrinkOnLoadTransformer explains why). Active
+    # Storage picks its transformer in an after_initialize that its "active_storage.configs"
+    # initializer registers, and that runs after config/initializers, so the swap can't live there:
+    # this initializer runs after Active Storage's, and its callback after the one that picks.
+    initializer "memora.shrink_on_load_variants", after: "active_storage.configs" do
+      config.after_initialize do
+        ActiveStorage.variant_transformer = ShrinkOnLoadTransformer
+      end
+    end
   end
 end
