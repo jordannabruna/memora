@@ -89,8 +89,9 @@ production:
     <<: *default
     # Solid Queue runs as threads inside Puma (config/puma.rb), so one pool per database serves
     # the web threads and the job threads together: room for both, plus Solid Queue's own
-    # polling and heartbeat connections.
-    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + 5 %>
+    # polling and heartbeat connections. Two more since the export package got a worker of its
+    # own (config/queue.yml): its job thread and its polling.
+    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + 7 %>
     database: memora_production
     username: memora
     password: <%= ENV["MEMORA_DATABASE_PASSWORD"] %>
