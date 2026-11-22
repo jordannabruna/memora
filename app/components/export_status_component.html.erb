@@ -32,7 +32,15 @@
       </svg>
       Baixar pacote<% if package_size %> (<%= package_size %>)<% end %>
     <% end %>
+    <% if availability %>
+      <p class="font-sans text-xs text-[#A8917A] text-center"><%= availability %></p>
+    <% end %>
     <%= button_to "Gerar um novo pacote", exports_path, class: secondary_classes %>
+  <% when :expired %>
+    <p class="font-sans text-sm text-[#6B5744] bg-base-200 rounded-xl px-4 py-3 leading-relaxed">
+      Seu último pacote expirou. Por segurança, cada pacote fica disponível por <%= available_for %> depois de pronto.
+    </p>
+    <%= button_to "Gerar um novo pacote", exports_path, class: button_classes %>
   <% when :failed %>
     <p role="alert" class="font-sans text-sm text-error bg-[#FAE8E4] rounded-xl px-4 py-3">
       Não foi possível gerar o pacote. Suas memórias continuam guardadas; tente de novo.

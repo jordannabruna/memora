@@ -20,3 +20,9 @@ production:
   purge_unattached_blobs:
     class: PurgeUnattachedBlobsJob
     schedule: every 15 minutes
+
+  # Same reasoning as above for how often: removes packages past Export::AVAILABLE_FOR. Access
+  # already ends at expiry, so a late run only leaves a file in the bucket a little longer.
+  purge_expired_exports:
+    class: PurgeExpiredExportsJob
+    schedule: every 15 minutes

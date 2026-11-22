@@ -31,10 +31,20 @@
 # instance (Render restarts and suspends free instances at will) stops touching the record, and
 # after STALLED_AFTER without progress the export counts as failed too, so the person can ask again
 # instead of waiting for something that won't come.
+#
+# A finished package is the most sensitive thing the product makes — everything a person kept, in
+# one file — so it doesn't stay around: it can be downloaded for AVAILABLE_FOR, then it counts as
+# expired and a recurring job removes it from the bucket (PurgeExpiredExportsJob). The record stays,
+# so the profile can tell the person their package expired instead of silently going blank.
 class Export < ApplicationRecord
   # How long an export may go without progress before it counts as dead. The job touches the
   # record after every memory, so this is the time one memory's photos may take, with room to spare.
   STALLED_AFTER = 15.minutes
+
+  # How long a finished package can be downloaded (decision recorded in sc-287): a week leaves room
+  # for someone who comes back days later — there is no email telling them it's ready — while
+  # bounding how long the whole collection sits in the bucket. Google Takeout uses the same window.
+  AVAILABLE_FOR = 7.days
 
   belongs_to :user
 
@@ -46,6 +56,9 @@ class Export < ApplicationRecord
 
   after_create_commit :generate_later
   after_update_commit :broadcast_status
+
+  # Finished exports whose window to download has closed, whether or not the file is gone yet.
+  scope :expired, -> { completed.where(expires_at: ..Time.current) }
 
   # A new export for the person, unless one is already on its way — asking twice doesn't build two
   # packages. Returns the export that is in progress either way.
@@ -70,6 +83,12 @@ class Export < ApplicationRecord
     failed? || stalled?
   end
 
+  # Whether the package was ready but can no longer be downloaded. True from the moment the window
+  # closes, before the recurring job gets to remove the file, so access never depends on that job.
+  def expired?
+    completed? && expires_at.present? && expires_at <= Time.current
+  end
+
   # Builds the package and attaches it: in a temporary file on local disk, removed as soon as the
   # file is in the storage service (decision recorded in sc-276). Runs only from requested, so a
   # retried job never builds it twice. Any error marks the export failed before going up, so the
@@ -86,7 +105,7 @@ class Export < ApplicationRecord
       end
     end
 
-    completed!
+    update!(status: :completed, expires_at: AVAILABLE_FOR.from_now)
   rescue StandardError
     update!(status: :failed)
     raise
