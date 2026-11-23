@@ -6,11 +6,24 @@ RSpec.describe ExportPackage do
 
   after { FileUtils.rm_f(path) }
 
-  # The package's entries, name => content (nil for a folder).
-  def entries
+  # Every entry in the package, name => content (nil for a folder).
+  def all_entries
     Zip::File.open(path) do |zip|
       zip.entries.to_h { |entry| [ entry.name.dup.force_encoding("UTF-8"), (entry.get_input_stream.read unless entry.directory?) ] }
     end
+  end
+
+  # The memories' folders and photos, without the two indexes at the root.
+  def entries
+    all_entries.except("index.json", "index.html")
+  end
+
+  def index_json
+    JSON.parse(all_entries.fetch("index.json"))
+  end
+
+  def index_html
+    Nokogiri::HTML(all_entries.fetch("index.html").force_encoding("UTF-8"))
   end
 
   def photo(memory, fixture = "photo.jpg", content_type: "image/jpeg")
@@ -91,5 +104,81 @@ RSpec.describe ExportPackage do
     described_class.new(user).write(path) { |done| progress << done }
 
     expect(progress).to eq([ 1, 2 ])
+  end
+
+  describe "index.json" do
+    it "describes each memory, its category and where its photos are in the package" do
+      category = create(:category, user:, name: "Viagens", color: "blush")
+      memory = create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12),
+        description: "Cachoeiras.", location: "Pirenópolis, GO", category:, favorite: true)
+      photo(memory)
+
+      described_class.new(user).write(path)
+
+      expect(index_json).to include("format" => "memora-export", "version" => 1, "note" => ExportIndex::NOTE)
+      expect(index_json["memories"]).to eq([ {
+        "title" => "Viagem a Pirenópolis",
+        "description" => "Cachoeiras.",
+        "happened_on" => "2026-07-12",
+        "location" => "Pirenópolis, GO",
+        "category" => { "name" => "Viagens", "color" => "blush" },
+        "favorite" => true,
+        "photos" => [ {
+          "path" => "2026-07-12 Viagem a Pirenópolis/1 photo.jpg",
+          "original_filename" => "photo.jpg",
+          "content_type" => "image/jpeg",
+          "byte_size" => file_fixture("photo.jpg").size
+        } ]
+      } ])
+      expect(entries).to have_key(index_json.dig("memories", 0, "photos", 0, "path"))
+    end
+
+    it "keeps a memory without photos or category" do
+      create(:memory, user:, title: "Só um texto", happened_on: Date.new(2026, 7, 12))
+
+      described_class.new(user).write(path)
+
+      expect(index_json["memories"]).to contain_exactly(include("title" => "Só um texto", "category" => nil, "photos" => []))
+    end
+  end
+
+  describe "index.html" do
+    it "shows each memory with its texts and its photos, by their path inside the package" do
+      memory = create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12),
+        description: "Cachoeiras.", location: "Pirenópolis, GO")
+      photo(memory)
+      create(:memory, user:, title: "Só um texto", happened_on: Date.new(2026, 8, 1))
+
+      described_class.new(user).write(path)
+
+      html = index_html
+      expect(html.at_css("h1").text).to eq("Minhas memórias")
+      expect(html.css("article h2").map(&:text)).to eq([ "Viagem a Pirenópolis", "Só um texto" ])
+      expect(html.text).to include("12 jul 2026", "Pirenópolis, GO", "Cachoeiras.", "Memória sem fotos.", ExportIndex::NOTE)
+
+      src = html.at_css("article img")["src"]
+      expect(src).to eq("2026-07-12%20Viagem%20a%20Piren%C3%B3polis/1%20photo.jpg")
+      expect(entries).to have_key(CGI.unescape(src.gsub("+", "%2B")))
+    end
+
+    it "stands on its own: nothing loaded from or linking to outside the package" do
+      photo(create(:memory, user:))
+
+      described_class.new(user).write(path)
+
+      html = index_html
+      urls = html.css("[src], [href]").map { |node| node["src"] || node["href"] }
+      expect(urls).to all(satisfy { |url| URI.parse(url).relative? && !url.start_with?("/") })
+      expect(html.css("script, link")).to be_empty
+    end
+
+    it "escapes what the person wrote" do
+      create(:memory, user:, title: "<script>alert(1)</script>")
+
+      described_class.new(user).write(path)
+
+      expect(index_html.css("script")).to be_empty
+      expect(index_html.at_css("article h2").text).to eq("<script>alert(1)</script>")
+    end
   end
 end

@@ -1,7 +1,8 @@
 # Builds the export's .zip: everything the person uploaded, in the quality they uploaded it, one
 # folder per memory. Originals only — derivatives are the product's convenience, not the person's
 # data. Each photo is streamed from the storage service into the zip in chunks, one at a time, so
-# memory stays flat however large the collection is.
+# memory stays flat however large the collection is. At the root go index.json and index.html
+# (ExportIndex): what turns a pile of files back into memories — titles, dates, places, texts.
 #
 # It only knows where to write. Today that's a temporary file on local disk (Export#generate!);
 # streaming straight to the storage service, for collections too large for the instance's disk,
@@ -19,35 +20,49 @@ class ExportPackage
   # the caller can report progress.
   def write(path)
     used_folders = Set.new
+    entries = []
 
     Zip::OutputStream.open(path) do |zip|
       memories.each.with_index(1) do |memory, done|
         folder = unique_name(folder_name(memory), used_folders)
-        write_memory(zip, folder, memory.album.media)
+        entries << ExportIndex::Entry.new(memory:, photos: write_memory(zip, folder, memory.album.media))
         yield done if block_given?
       end
+
+      write_index(zip, ExportIndex.new(entries))
     end
   end
 
   private
 
-  # The person's memories in the order they happened, with each photo's file at hand.
+  # The person's memories in the order they happened, with each photo's file and the category the
+  # index names at hand.
   def memories
-    @user.memories.order(:happened_on, :id).includes(album: { media: { file_attachment: :blob } })
+    @user.memories.order(:happened_on, :id).includes(:category, album: { media: { file_attachment: :blob } })
   end
 
   # One memory's folder: its photos, numbered in album order, or the folder alone when it has none,
-  # so a memory without photos is still in the package.
+  # so a memory without photos is still in the package. Returns where each photo went, for the index.
   def write_memory(zip, folder, photos)
-    return zip.put_next_entry("#{folder}/") if photos.empty?
+    zip.put_next_entry("#{folder}/") if photos.empty?
 
     digits = photos.size.to_s.size
-    photos.each.with_index(1) do |photo, number|
+    photos.map.with_index(1) do |photo, number|
+      path = "#{folder}/#{photo_name(photo, number, digits)}"
       # Stored, not compressed: photos are already compressed, and the free instance's CPU is
       # better spent elsewhere.
-      zip.put_next_entry("#{folder}/#{photo_name(photo, number, digits)}", nil, nil, Zip::Entry::STORED)
+      zip.put_next_entry(path, nil, nil, Zip::Entry::STORED)
       photo.file.download { |chunk| zip.write(chunk) }
+      ExportIndex::Photo.new(path:, blob: photo.file.blob)
     end
+  end
+
+  # The two indexes at the root of the package. Compressed, unlike the photos: text shrinks well.
+  def write_index(zip, index)
+    zip.put_next_entry("index.json")
+    zip.write(index.to_json)
+    zip.put_next_entry("index.html")
+    zip.write(index.to_html)
   end
 
   # "2026-07-12 Viagem a Pirenópolis": the date first, so the folders sort as the memories happened.
