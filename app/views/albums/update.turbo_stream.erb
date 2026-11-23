@@ -1,0 +1,2 @@
+<%# Redraws the editor with the new layout marked and the photos rearranged under it. %>
+<%= turbo_stream.replace "album-editor", partial: "albums/editor", locals: { memory: @memory, album: @album } %>

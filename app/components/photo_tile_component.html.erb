@@ -1,11 +1,14 @@
 <turbo-frame id="<%= dom_id(@media) %>" class="block w-full h-full">
-  <% if (thumbnail = @media.thumbnail) %>
-    <%= image_tag thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover" %>
-  <% else %>
-    <div role="status" data-controller="frame-refresh" data-frame-refresh-src-value="<%= refresh_path %>"
-         class="w-full h-full flex flex-col items-center justify-center gap-2 text-[#A8917A]">
-      <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-      <span class="font-sans text-xs">Preparando foto…</span>
-    </div>
-  <% end %>
+  <%# Inside the frame, so redrawing the tile also brings its proportion up to date. %>
+  <div class="w-full h-full" style="<%= style %>">
+    <% if (thumbnail = @media.thumbnail) %>
+      <%= image_tag thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover" %>
+    <% else %>
+      <div role="status" data-controller="frame-refresh" data-frame-refresh-src-value="<%= refresh_path %>"
+           class="w-full h-full flex flex-col items-center justify-center gap-2 text-[#A8917A]">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        <span class="font-sans text-xs">Preparando foto…</span>
+      </div>
+    <% end %>
+  </div>
 </turbo-frame>

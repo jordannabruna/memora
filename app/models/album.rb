@@ -44,7 +44,8 @@ class Album < ApplicationRecord
   # the cover is one of the media above, which already destroy their files.
   has_one :cover, -> { where(cover: true) }, class_name: "Media", inverse_of: :album
 
-  # How the photos are arranged in the album's grid.
+  # How the photos are arranged in the album's grid (GridArrangement). Chosen on the album editor;
+  # changing it is immediate and reversible, since nothing about the photos changes with it.
   enum :layout, { two_columns: "two_columns", highlight_mosaic: "highlight_mosaic", single_strip: "single_strip" },
     prefix: true, validate: true
 
@@ -96,6 +97,11 @@ class Album < ApplicationRecord
 
     media.reset
     reset_cover
+  end
+
+  # Where each photo sits under the album's layout, in the photos' order.
+  def arrangement
+    GridArrangement.new(layout, media)
   end
 
   private

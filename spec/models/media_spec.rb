@@ -93,6 +93,22 @@ RSpec.describe Media, type: :model do
     end
   end
 
+  describe "#aspect_ratio" do
+    it "is the photo's width over its height, once its file has been analyzed" do
+      photo = create(:media)
+      photo.file.blob.update!(metadata: photo.file.blob.metadata.merge(width: 3000, height: 4000))
+
+      expect(photo.aspect_ratio).to eq(3/4r)
+    end
+
+    it "is unknown until then" do
+      photo = create(:media)
+      photo.file.blob.update!(metadata: { identified: true })
+
+      expect(photo.aspect_ratio).to be_nil
+    end
+  end
+
   describe "file" do
     it "is required" do
       photo = build(:media, file: nil)

@@ -51,6 +51,9 @@ Rails.application.routes.draw do
     # rather than a toggle action, and each request says what it wants, so a double tap or a stale
     # tab can't flip it back by accident.
     resource :favorite, only: %i[create destroy]
+
+    # The album editor: the memory's one album, so a singular resource with no id of its own.
+    resource :album, only: %i[edit update]
   end
 
   # Categories are created from the memory form, together with the memory (Memory#new_category_name),

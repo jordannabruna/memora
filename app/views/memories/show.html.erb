@@ -1,8 +1,9 @@
 <% content_for :title, @memory.title %>
 
 <%# The prototype's detail screen, with the favorite star and editing the memory (and choosing its
-    cover) at the top right, and deleting it (or one of its photos) further down. Share and
-    "Editar álbum" belong to later stories and are left out rather than rendered as dead buttons. %>
+    cover) at the top right, the photos in the album's layout with the way into the album editor,
+    and deleting the memory (or one of its photos) further down. Share belongs to a later story and
+    is left out rather than rendered as a dead button. %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
       prototype's gradients. Always the variant, never the original — the original carries the
@@ -99,32 +100,23 @@
           <% empty_album.with_action { render(PhotoUploadComponent.new(memory: @memory)) } %>
         <% end %>
       <% else %>
-        <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-2.5">
-          Fotos (<%= album.media.size %>)
-        </h2>
-
-        <%# The album's default layout: two columns, in upload order. %>
-        <ul class="grid grid-cols-2 gap-1.5 mb-4">
-          <% album.media.each do |photo| %>
-            <li class="relative aspect-square rounded-lg overflow-hidden bg-base-200">
-              <%= render(PhotoTileComponent.new(media: photo, memory: @memory)) %>
-              <%# Outside the tile's frame, which swaps itself while the photo is being prepared. A
-                  44px target around a 28px glass circle, confirmed before anything is deleted. %>
-              <%= button_to memory_media_path(@memory, photo), method: :delete,
-                    form_class: "absolute top-0 right-0",
-                    class: "w-11 h-11 flex items-center justify-center",
-                    form: { data: { turbo_confirm: photo_deletion_confirmation(photo) } } do %>
-                <span class="sr-only">Excluir a foto <%= photo.position %></span>
-                <span class="w-7 h-7 rounded-full bg-[#1C1410]/45 backdrop-blur-sm flex items-center justify-center">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
-                  </svg>
-                </span>
-              <% end %>
-            </li>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
+            Fotos (<%= album.media.size %>)
+          </h2>
+          <%# A 44px-tall target around the label. %>
+          <%= link_to edit_memory_album_path(@memory), class: "min-h-11 -mr-2 px-2 flex items-center gap-1.5 font-sans text-[13px] font-medium text-primary" do %>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            Editar álbum
           <% end %>
-        </ul>
+        </div>
+
+        <div class="mb-4"><%= render(AlbumGridComponent.new(memory: @memory, deletable: true)) %></div>
 
         <%= render(PhotoUploadComponent.new(memory: @memory)) %>
       <% end %>

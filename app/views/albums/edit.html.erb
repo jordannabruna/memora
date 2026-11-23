@@ -1,0 +1,23 @@
+<% content_for :title, "Editar álbum" %>
+
+<%# The album editor (AlbumsController). The choices save as they are made, so the way back is all
+    there is to leave — no "save" button to forget. %>
+<div class="flex flex-col min-h-dvh bg-base-100">
+  <header class="flex items-center justify-between px-2.5 py-1.5">
+    <%# 44px touch target around the 32px circle. %>
+    <%= link_to memory_path(@memory), class: "w-11 h-11 flex items-center justify-center", aria: { label: "Voltar à memória" } do %>
+      <span class="w-8 h-8 rounded-full bg-base-200 flex items-center justify-center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </span>
+    <% end %>
+    <h1 class="font-sans text-base font-semibold text-base-content">Editar álbum</h1>
+    <span class="w-11 h-11" aria-hidden="true"></span>
+  </header>
+
+  <div class="flex flex-col gap-2 px-4 pt-2 pb-10">
+    <p class="font-display text-lg font-semibold text-base-content break-words"><%= @memory.title %></p>
+    <%= render "albums/editor", memory: @memory, album: @album %>
+  </div>
+</div>
