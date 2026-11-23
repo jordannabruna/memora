@@ -27,6 +27,18 @@ class Media < ApplicationRecord
   MAX_FILE_SIZE = 15.megabytes
   MAX_FILES_PER_UPLOAD = 10
 
+  # The most pixels a PNG may have, decided in sc-339 by measuring the derivative's memory with
+  # production's libvips. JPEG and WebP are decoded already shrunk (shrink-on-load), and a 150MP
+  # photo stays cheap; PNG can't be. An interlaced PNG is decoded whole — 150MP took 485MB more,
+  # past what the 512MB instance holds — and even a plain one, read in strips, grows with its width.
+  # The byte limit doesn't help: flat content packs 900MP into 12MB. At this limit the worst case
+  # (interlaced, with transparency) costs about 130MB, like the large JPEG already does. It only
+  # turns away huge screenshots and graphics: a photo saved as PNG hits the 15MB limit long before.
+  MAX_PNG_PIXELS = 25_000_000
+
+  # The eight bytes every PNG starts with. The IHDR chunk follows them, with width and height.
+  PNG_SIGNATURE = "\x89PNG\r\n\x1A\n".b
+
   # Everything rendering a photo's derivative touches: attachment, blob and its variant records.
   # Screens listing photos eager-load this so the list costs no query per photo.
   FILE_PRELOAD = { file_attachment: { blob: { variant_records: { image_attachment: :blob } } } }.freeze
@@ -92,6 +104,31 @@ class Media < ApplicationRecord
       errors.add(:file, :content_type)
     elsif file.blob.byte_size > MAX_FILE_SIZE
       errors.add(:file, :too_large)
+    elsif file.blob.content_type == "image/png" && png_pixels.to_i > MAX_PNG_PIXELS
+      errors.add(:file, :too_many_pixels, count: MAX_PNG_PIXELS / 1_000_000)
     end
+  end
+
+  # How many pixels the PNG has, from its header alone — 24 bytes, never the whole file and never
+  # decoding it — or nil when the bytes aren't a PNG's.
+  def png_pixels
+    header = file_header(24)
+    return unless header && header.bytesize == 24 && header.start_with?(PNG_SIGNATURE) && header[12, 4] == "IHDR"
+
+    width, height = header[16, 8].unpack("NN")
+    width * height
+  end
+
+  # The file's first bytes, from wherever they are while validating: the storage service for a
+  # direct upload, which put them there before any server code ran, or the file still waiting to be
+  # uploaded by this same save, when it was attached from an IO.
+  def file_header(length)
+    return file.blob.download_chunk(0...length) if file.blob.persisted?
+
+    attachable = attachment_changes["file"]&.attachable
+    io = attachable.is_a?(Hash) ? attachable[:io] : attachable
+    return unless io.respond_to?(:read)
+
+    io.read(length).tap { io.rewind }
   end
 end

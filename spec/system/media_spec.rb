@@ -169,6 +169,19 @@ RSpec.describe "Media", type: :system do
     FileUtils.rm_f(huge)
   end
 
+  it "stops a PNG over 25 megapixels before any upload starts, whatever its name says" do
+    disguised = Rails.root.join("tmp/print-#{SecureRandom.hex(4)}.jpg")
+    FileUtils.cp(file_fixture("over_25_megapixels.png"), disguised)
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", [ photo, disguised ], make_visible: true
+
+    expect(page).to have_text("tem mais de 25 megapixels, o máximo para PNG. Salve em JPEG para enviar.")
+    expect(ActiveStorage::Blob.count).to eq(0)
+  ensure
+    FileUtils.rm_f(disguised)
+  end
+
   it "stops a selection of more than 10 photos before any upload starts" do
     visit memory_path(memory)
 

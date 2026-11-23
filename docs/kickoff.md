@@ -219,7 +219,7 @@ Pertence ao `Album`, não à `Memory`.
 
 **`Current.user` é o ponto único** por onde controllers e views enxergam quem está logado. Toda consulta parte dele (`Current.user.memories.find(params[:id])`). Recurso de outro usuário responde **404, nunca 403** — 403 confirma que o recurso existe.
 
-**Só imagens.** Limite de 15MB por imagem e 10 por envio, validados **no cliente e no servidor**. Com direct upload o arquivo chega ao bucket antes de qualquer código do servidor rodar; a checagem no cliente é o que evita subir 40MB para recusar depois.
+**Só imagens.** Limite de 15MB por imagem e 10 por envio, validados **no cliente e no servidor**. Com direct upload o arquivo chega ao bucket antes de qualquer código do servidor rodar; a checagem no cliente é o que evita subir 40MB para recusar depois. PNG tem também limite de **25 megapixels** (sc-339): diferente de JPEG e WebP, ele nunca é decodificado já reduzido, e o PNG entrelaçado é aberto inteiro na memória. Os dois lados leem só o cabeçalho do arquivo, sem decodificar a imagem.
 
 **O arquivo original nunca é alterado.** Ajustes e adesivos são camadas. Filtro é aplicado no pipeline do vips ao gerar a derivada, não em CSS. Adesivo é registro separado, composto na renderização; removê-lo devolve a foto intacta.
 
