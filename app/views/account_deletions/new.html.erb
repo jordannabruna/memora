@@ -1,0 +1,62 @@
+<% content_for :title, "Apagar conta" %>
+
+<%# The account deletion's confirmation (AccountDeletionsController). In order: what goes away,
+    named in numbers; the export, offered before anything is erased, with its progress over Turbo
+    like on the profile; and the typed word that unlocks the deletion. %>
+<%
+  label_classes = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
+  word = AccountDeletionsController::CONFIRMATION_WORD
+%>
+<div class="flex flex-col min-h-dvh bg-base-100">
+  <header class="flex items-center justify-between px-2.5 py-1.5">
+    <%# 44px touch target around the prototype's 32px circle. %>
+    <%= link_to profile_path, class: "w-11 h-11 flex items-center justify-center", aria: { label: "Voltar ao perfil" } do %>
+      <span class="w-8 h-8 rounded-full bg-base-200 flex items-center justify-center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </span>
+    <% end %>
+    <h1 class="font-sans text-base font-semibold text-base-content">Apagar conta</h1>
+    <span class="w-11 h-11" aria-hidden="true"></span>
+  </header>
+
+  <div class="flex flex-col gap-6 px-4 pt-4 pb-10">
+    <section class="flex flex-col gap-2 rounded-2xl bg-[#FAE8E4] px-4 py-4">
+      <p class="font-display text-xl font-semibold text-[#A83D30]">Isto apaga sua conta para sempre.</p>
+      <p class="font-sans text-sm text-[#6B5744] leading-relaxed">
+        Vão embora <strong class="text-base-content"><%= pluralize(@user.memories_count, "memória", plural: "memórias") %></strong>
+        e <strong class="text-base-content"><%= pluralize(@user.media_count, "foto", plural: "fotos") %></strong>,
+        junto com suas categorias e seus pacotes de exportação. Não dá para desfazer.
+      </p>
+    </section>
+
+    <section aria-labelledby="export-heading" class="flex flex-col gap-2.5">
+      <%# Subscribes to the export's progress, pushed by the background job (Export#broadcast_status). %>
+      <%= turbo_stream_from @user, :exports %>
+      <h2 id="export-heading" class="<%= label_classes %>">Antes, guarde uma cópia</h2>
+      <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
+        Depois de apagar, não há como recuperar nada. Baixe suas fotos originais e o índice das suas memórias primeiro.
+      </p>
+      <%= render(ExportStatusComponent.new(export: @user.latest_export)) %>
+    </section>
+
+    <%= form_with url: account_deletion_path, class: "flex flex-col gap-3 pt-4 border-t border-base-300" do |form| %>
+      <div>
+        <%= form.label :confirmation, class: label_classes do %>
+          Para confirmar, digite <span class="font-mono normal-case tracking-normal text-base-content"><%= word %></span>
+        <% end %>
+        <%= form.text_field :confirmation, value: nil, required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false,
+              pattern: word.chars.map { |char| "[#{char.downcase}#{char}]" }.join, title: "Digite #{word}",
+              aria: { invalid: @confirmation_failed.present?, describedby: ("confirmation_error" if @confirmation_failed) },
+              class: "w-full rounded-[10px] border-[1.5px] #{@confirmation_failed ? "border-error" : "border-base-300"} bg-white px-3.5 py-3 font-mono text-base text-base-content" %>
+        <% if @confirmation_failed %>
+          <p id="confirmation_error" role="alert" class="mt-1.5 font-sans text-xs text-error">Digite <%= word %> para apagar a conta.</p>
+        <% end %>
+      </div>
+
+      <%= form.button "Apagar minha conta para sempre", class: "min-h-11 rounded-xl bg-[#A83D30] text-white font-sans text-sm font-medium" %>
+      <%= link_to "Cancelar", profile_path, class: "min-h-11 flex items-center justify-center rounded-xl font-sans text-sm font-medium text-[#6B5744]" %>
+    <% end %>
+  </div>
+</div>

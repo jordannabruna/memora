@@ -125,4 +125,53 @@ RSpec.describe User, type: :model do
 
     expect { user.destroy }.to change(Memory, :count).by(-2).and change(Album, :count).by(-2)
   end
+
+  describe "#erase!" do
+    include ActiveJob::TestHelper
+
+    let(:photo_file) { -> { Rack::Test::UploadedFile.new(file_fixture("photo.jpg"), "image/jpeg") } }
+
+    # An account with something of every kind that holds a row or a file: a memory with a photo
+    # and its derivative, a category, an export with its package, and the avatar with its own.
+    def account_with_everything
+      create(:user).tap do |user|
+        memory = create(:memory, user:, category: create(:category, user:))
+        create(:media, album: memory.album, file: photo_file.call).file.variant(:grid).processed
+        create(:memory, user:) # without photos
+        create(:export, user:, status: :completed, expires_at: 1.day.from_now)
+          .package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
+        user.avatar.attach(io: photo_file.call, filename: "avatar", content_type: "image/jpeg")
+        user.avatar.variant(:thumb).processed
+      end
+    end
+
+    # Every row and file left in the app, by kind.
+    def residue
+      {
+        users: User.count, memories: Memory.count, albums: Album.count, media: Media.count,
+        categories: Category.count, exports: Export.count, attachments: ActiveStorage::Attachment.count,
+        variant_records: ActiveStorage::VariantRecord.count, blobs: ActiveStorage::Blob.count
+      }
+    end
+
+    it "leaves no row and no file of the account behind, and touches no one else's" do
+      user = account_with_everything
+      blobs = ActiveStorage::Blob.all.to_a
+      expect(blobs.size).to eq(5) # photo, its derivative, package, avatar, its derivative
+      someone_else = account_with_everything
+      before = residue
+
+      perform_enqueued_jobs { user.erase! }
+
+      expect(residue).to eq(before.transform_values { |count| count / 2 })
+      expect(blobs.map { |blob| blob.service.exist?(blob.key) }).to all(be(false))
+      expect(someone_else.reload.memories.count).to eq(2)
+    end
+
+    it "then has the person's trail deleted at PostHog, by the internal id" do
+      user = create(:user)
+
+      expect { user.erase! }.to have_enqueued_job(ForgetAnalyticsPersonJob).with(user.id.to_s)
+    end
+  end
 end
