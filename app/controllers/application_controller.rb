@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   include Authentication
+  include PendingDeletion
 
   private
 

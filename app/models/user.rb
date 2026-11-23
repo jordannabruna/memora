@@ -2,17 +2,19 @@
 #
 # Table name: users
 #
-#  id         :bigint           not null, primary key
-#  avatar_url :string
-#  email      :string           not null
-#  google_uid :string           not null
-#  name       :string
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id                    :bigint           not null, primary key
+#  avatar_url            :string
+#  deletion_requested_at :datetime
+#  email                 :string           not null
+#  google_uid            :string           not null
+#  name                  :string
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
 #
 # Indexes
 #
-#  index_users_on_google_uid  (google_uid) UNIQUE
+#  index_users_on_deletion_requested_at  (deletion_requested_at)
+#  index_users_on_google_uid             (google_uid) UNIQUE
 #
 
 # A person with a Memora account. Google is the only identity provider — google_uid, not email,
@@ -36,6 +38,14 @@ class User < ApplicationRecord
 
   # The longest display name the profile accepts; it still fits the timeline's greeting on a phone.
   NAME_MAX_LENGTH = 60
+
+  # How long a deletion request waits before the account is erased: time for someone who confirmed
+  # in a bad moment to sign in again and take it back. Thirty days, the window people already know
+  # from the big services, decided in sc-300 (docs/kickoff.md §16).
+  DELETION_WINDOW = 30.days
+
+  # Accounts whose deletion was requested and whose window is over — what the recurring job erases.
+  scope :due_for_erasure, -> { where(deletion_requested_at: ..DELETION_WINDOW.ago) }
 
   normalizes :name, with: ->(name) { name.squish }
 
@@ -95,18 +105,44 @@ class User < ApplicationRecord
     memories.count
   end
 
+  # Whether the account is waiting out its regret window. While it is, the person sees only the
+  # pending screen (PendingDeletion).
+  def pending_deletion?
+    deletion_requested_at.present?
+  end
+
+  # Asks for the account to be erased once the window is over; nothing is erased now. Asking again
+  # while the request stands keeps its original date, so the window never stretches by accident.
+  def request_deletion!
+    update!(deletion_requested_at: Time.current) unless pending_deletion?
+  end
+
+  # Takes the request back by clearing the mark entirely: an account that came back is the same as
+  # one that was never marked, for every screen and for the recurring job alike.
+  def cancel_deletion!
+    update!(deletion_requested_at: nil)
+  end
+
+  # When the window ends and the account is erased, or nil while no deletion is requested.
+  def erases_at
+    deletion_requested_at + DELETION_WINDOW if pending_deletion?
+  end
+
   # Erases the account for good: every memory, album, photo, category and export goes, each file
   # purged from the bucket through the dependent: :destroy cascades above, and then the person's
   # trail at PostHog. The single path for deleting an account (CLAUDE.md): deleting right away and
-  # the regret window's job (sc-300) both end here, so neither can drift and leave behind residue
-  # the other would have cleaned. Runs in the background (EraseAccountJob), never in a request.
+  # the regret window's job both end here, so neither can drift and leave behind residue the other
+  # would have cleaned. Runs in the background (EraseAccountJob), never in a request.
+  #
+  # Only while the deletion is still requested, checked under a row lock: the person may sign in
+  # and cancel after the job was enqueued, and a job must never erase an account that came back.
   #
   # Sentry offers no way to delete one person's events. It only ever had this internal id — never
   # email or name (config/initializers/sentry.rb) — which after this points at no one, and those
   # events age out with Sentry's retention.
   def erase!
-    destroy!
-    ForgetAnalyticsPersonJob.perform_later(id.to_s)
+    erased = with_lock { destroy! if pending_deletion? }
+    ForgetAnalyticsPersonJob.perform_later(id.to_s) if erased
   end
 
   # The person's most recent export, which the profile screen shows, or nil when they never asked.
