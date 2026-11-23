@@ -155,6 +155,7 @@ RSpec.describe ExportPackage do
       expect(html.at_css("h1").text).to eq("Minhas memórias")
       expect(html.css("article h2").map(&:text)).to eq([ "Viagem a Pirenópolis", "Só um texto" ])
       expect(html.text).to include("12 jul 2026", "Pirenópolis, GO", "Cachoeiras.", "Memória sem fotos.", ExportIndex::NOTE)
+      expect(html.text).to include("Extraia o arquivo .zip inteiro antes de abrir esta página")
 
       src = html.at_css("article img")["src"]
       expect(src).to eq("2026-07-12%20Viagem%20a%20Piren%C3%B3polis/1%20photo.jpg")
