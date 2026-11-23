@@ -46,6 +46,112 @@ RSpec.describe Media, type: :model do
     end
   end
 
+  describe "reordering" do
+    let!(:photos) { Array.new(4) { create(:media, album:) } }
+    let(:first) { photos[0] }
+    let(:last) { photos[3] }
+
+    def order
+      album.media.reload.map { |photo| photos.index(photo) + 1 }
+    end
+
+    describe "#swap_with" do
+      it "trades the places of the two photos, leaving the others where they are" do
+        photos[3].swap_with(photos[1])
+
+        expect(order).to eq([ 1, 4, 3, 2 ])
+        expect(album.media.map(&:position)).to eq([ 1, 2, 3, 4 ])
+      end
+
+      it "swaps the first and the last photos" do
+        first.swap_with(last)
+
+        expect(order).to eq([ 4, 2, 3, 1 ])
+      end
+
+      it "changes nothing when swapping a photo with itself" do
+        expect { photos[2].swap_with(photos[2]) }.not_to(change { photos.map { |photo| photo.reload.attributes } })
+      end
+
+      it "refuses a photo of another album, changing neither" do
+        stranger = create(:media)
+
+        expect { first.swap_with(stranger) }.to raise_error(ArgumentError)
+        expect(order).to eq([ 1, 2, 3, 4 ])
+        expect(stranger.reload.position).to eq(1)
+      end
+
+      it "refuses a photo deleted in the meantime, changing nothing" do
+        Media.find(photos[2].id).destroy!
+
+        expect { first.swap_with(photos[2]) }.to raise_error(ActiveRecord::RecordNotFound)
+        expect(album.media.reload).to eq([ photos[0], photos[1], photos[3] ])
+        expect(album.media.map(&:position)).to eq([ 1, 2, 4 ])
+      end
+    end
+
+    describe "#move_to_start" do
+      it "takes the photo to the start and pushes the others one place along" do
+        last.move_to_start
+
+        expect(order).to eq([ 4, 1, 2, 3 ])
+        expect(last.position).to eq(1)
+      end
+
+      it "keeps the order when the photo already is the first" do
+        first.move_to_start
+
+        expect(order).to eq([ 1, 2, 3, 4 ])
+      end
+    end
+
+    describe "#move_to_end" do
+      it "takes the photo to the end and pulls the ones after it one place back" do
+        photos[1].move_to_end
+
+        expect(order).to eq([ 1, 3, 4, 2 ])
+        expect(photos[1].position).to eq(4)
+      end
+
+      it "keeps the order when the photo already is the last" do
+        last.move_to_end
+
+        expect(order).to eq([ 1, 2, 3, 4 ])
+      end
+    end
+
+    it "closes the gaps deleted photos left, numbering the album 1, 2, 3 again" do
+      photos[1].destroy!
+      expect(album.media.reload.map(&:position)).to eq([ 1, 3, 4 ])
+
+      last.move_to_start
+
+      expect(album.media.reload).to eq([ photos[3], photos[0], photos[2] ])
+      expect(album.media.map(&:position)).to eq([ 1, 2, 3 ])
+    end
+
+    it "never changes the cover" do
+      expect(first).to be_cover
+
+      first.move_to_end
+      photos[2].swap_with(first)
+      last.move_to_start
+
+      expect(album.reload.cover).to eq(first)
+      expect(album.media.where(cover: true)).to contain_exactly(first)
+    end
+
+    it "leaves the order of another album alone" do
+      other_album = create(:memory).album
+      others = Array.new(2) { create(:media, album: other_album) }
+
+      last.move_to_start
+
+      expect(other_album.media.reload).to eq(others)
+      expect(others.map { |photo| photo.reload.position }).to eq([ 1, 2 ])
+    end
+  end
+
   describe "cover" do
     it "is the first photo of the album by default, and only that one" do
       first, second = create(:media, album:), create(:media, album:)

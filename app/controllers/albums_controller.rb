@@ -1,11 +1,15 @@
-# The album editor: where a memory's album is composed rather than just filled. For now it chooses
-# the grid's layout; reordering, adjustments and stickers join it in the stories that follow.
+# The album editor: where a memory's album is composed rather than just filled. It chooses the
+# grid's layout and changes the photos' order; adjustments and stickers join it in the stories that
+# follow.
 # Reached through Current.user.memories, so another person's album answers 404.
 class AlbumsController < ApplicationController
   before_action :set_album
 
-  # The editor, with the album's photos shown in the current layout.
+  # The editor, with the album's photos shown in the current layout. ?selected= names the photo
+  # picked to be moved, which puts the editor in selection mode (PhotoReorderComponent); an id that
+  # isn't one of the album's photos — deleted meanwhile, or someone else's — is simply ignored.
   def edit
+    @selected = @album.media.detect { |photo| photo.id.to_s == params[:selected] } if params[:selected]
   end
 
   # Saves the chosen layout at once. With Turbo the editor redraws itself in place, picker and grid;

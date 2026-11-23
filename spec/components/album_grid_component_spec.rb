@@ -32,4 +32,15 @@ RSpec.describe AlbumGridComponent, type: :component do
     render_inline(described_class.new(memory:))
     expect(page).to have_no_button("Excluir a foto 1")
   end
+
+  it "puts the reordering control on each photo only where asked" do
+    selected = memory.album.media.first
+
+    render_inline(described_class.new(memory:, reorderable: true, selected:))
+    expect(page).to have_link("Foto 1 selecionada. Toque de novo para desmarcar")
+    expect(page).to have_css("button", text: "Trocar de lugar com a foto", count: 2)
+
+    render_inline(described_class.new(memory:))
+    expect(page).to have_no_css("li a, li form")
+  end
 end

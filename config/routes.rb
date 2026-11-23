@@ -40,11 +40,14 @@ Rails.application.routes.draw do
 
   # The index is the timeline, also served at the root.
   resources :memories do
-    # Photos are added to and removed from the memory's album; reordering comes later. show
-    # answers one photo's tile, for the album grid to ask again while the photo is being prepared.
+    # Photos are added to and removed from the memory's album. show answers one photo's tile, for
+    # the album grid to ask again while the photo is being prepared.
     resources :media, only: %i[create show destroy] do
       # Making this photo the memory's cover: a resource of its own, not a custom action on media.
       resource :cover, only: :create
+      # Moving this photo in the album's order (swapping it with another, or taking it to the start
+      # or the end): its position is a resource of its own, updated from the album editor.
+      resource :position, only: :update
     end
 
     # Marking the memory as a favorite (create) and unmarking it (destroy): a resource of its own
