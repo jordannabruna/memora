@@ -119,6 +119,41 @@ RSpec.describe Media, type: :model do
       expect(photo).not_to be_valid
     end
 
+    describe "a PNG's resolution, since a PNG is never decoded already shrunk" do
+      let(:over_the_limit) { uploaded_blob("over_25_megapixels.png", content_type: "image/png") }
+
+      it "refuses one over 25 megapixels, already in the storage service by direct upload" do
+        photo = build(:media, file: over_the_limit)
+
+        expect(photo).not_to be_valid
+        expect(photo.errors[:file]).to include("tem mais de 25 megapixels, o máximo para PNG. Salve em JPEG para enviar")
+      end
+
+      it "refuses one over 25 megapixels attached from a file still to be uploaded" do
+        file = Rack::Test::UploadedFile.new(file_fixture("over_25_megapixels.png"), "image/png")
+
+        expect(build(:media, file:)).not_to be_valid
+      end
+
+      it "reads only the header, never the whole file" do
+        allow(over_the_limit).to receive(:download_chunk).and_call_original
+        allow(over_the_limit).to receive(:download)
+
+        build(:media, file: over_the_limit).valid?
+
+        expect(over_the_limit).to have_received(:download_chunk).with(0...24)
+        expect(over_the_limit).not_to have_received(:download)
+      end
+
+      it "never measures a JPEG, which is decoded already shrunk whatever its size" do
+        jpeg = uploaded_blob
+        allow(jpeg).to receive(:download_chunk)
+
+        expect(build(:media, file: jpeg)).to be_valid
+        expect(jpeg).not_to have_received(:download_chunk)
+      end
+    end
+
     it "refuses an image over 15MB" do
       blob = uploaded_blob
       blob.update_column(:byte_size, 15.megabytes + 1)

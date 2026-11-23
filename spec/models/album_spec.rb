@@ -93,6 +93,16 @@ RSpec.describe Album, type: :model do
       expect(album.media.count(&:cover)).to eq(1)
     end
 
+    it "refuses a PNG over the resolution limit and purges it, keeping the rest" do
+      huge = uploaded_blob("over_25_megapixels.png", content_type: "image/png")
+
+      result = album.add_media([ uploaded_blob, huge ])
+
+      expect(result.added.size).to eq(1)
+      expect(result.rejected.first.reason).to eq("tem mais de 25 megapixels, o máximo para PNG. Salve em JPEG para enviar")
+      expect(ActiveStorage::PurgeJob).to have_been_enqueued.with(huge)
+    end
+
     it "keeps the valid files of an upload and purges the refused one" do
       refused = uploaded_blob("not_an_image.jpg", filename: "documento.pdf", content_type: "application/pdf")
 

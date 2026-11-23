@@ -25,6 +25,7 @@ RSpec.describe PhotoUploadComponent, type: :component do
     expect(form[:action]).to eq("/memories/#{memory.id}/media")
     expect(form["data-photo-upload-max-files-value"]).to eq("10")
     expect(form["data-photo-upload-max-file-size-value"]).to eq(15.megabytes.to_s)
+    expect(form["data-photo-upload-max-png-pixels-value"]).to eq("25000000")
   end
 
   it "carries the row each file gets while uploading, with a way to try a failed one again" do

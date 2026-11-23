@@ -64,7 +64,7 @@ Don't cite a story id (`sc-N`) inside a code comment unless the comment records 
 
 - **`Current.user` is the single point of access** for who's logged in. Every query starts from it (`Current.user.memories.find(params[:id])`).
 - **Another user's resource responds 404, never 403.** A 403 confirms the resource exists.
-- **Images only**, 15MB per file and 10 per upload, validated on both client and server. Direct upload means the file reaches the bucket before any server code runs — client-side validation is what stops a 40MB file from being uploaded just to be rejected afterward.
+- **Images only**, 15MB per file and 10 per upload, validated on both client and server. Direct upload means the file reaches the bucket before any server code runs — client-side validation is what stops a 40MB file from being uploaded just to be rejected afterward. PNG is also capped at 25 megapixels (`Media::MAX_PNG_PIXELS`): unlike JPEG and WebP it is never decoded already shrunk, so its size in pixels, not bytes, is what costs memory.
 - **The original file is never modified.** Adjustments and stickers are layers. A filter is applied in the vips pipeline when generating a derivative, never in CSS. A sticker is a separate record composited at render time; removing it returns the photo untouched.
 - **`happened_on` orders and filters, `created_at` does not.** `created_at` never participates in a product query.
 - **No orphaned billed files in the bucket.** Deleting a photo, memory, or account purges its files. Any cascade that reaches an attachment uses `dependent: :destroy`, never `delete_all` — skipping callbacks leaves the file in S3.

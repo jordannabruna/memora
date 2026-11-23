@@ -36,6 +36,7 @@ pt-BR:
               blank: "não foi enviado"
               content_type: "não é uma imagem JPEG, PNG ou WebP"
               too_large: "tem mais de 15 MB"
+              too_many_pixels: "tem mais de %{count} megapixels, o máximo para PNG. Salve em JPEG para enviar"
               too_many: "o limite é de %{count} fotos por envio"
     attributes:
       memory:

@@ -22,6 +22,7 @@ class PhotoUploadComponent < ViewComponent::Base
     {
       photo_upload_max_files_value: Media::MAX_FILES_PER_UPLOAD,
       photo_upload_max_file_size_value: Media::MAX_FILE_SIZE,
+      photo_upload_max_png_pixels_value: Media::MAX_PNG_PIXELS,
       photo_upload_content_types_value: Media::CONTENT_TYPES.to_json
     }
   end

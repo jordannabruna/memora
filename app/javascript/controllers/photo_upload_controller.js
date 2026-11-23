@@ -14,7 +14,7 @@ const CONCURRENT_UPLOADS = 3
 // error, which is exactly what a large batch on a bad connection can't afford.
 export default class extends Controller {
   static targets = ["input", "buttons", "list", "row", "submit", "error"]
-  static values = { maxFiles: Number, maxFileSize: Number, contentTypes: Array }
+  static values = { maxFiles: Number, maxFileSize: Number, maxPngPixels: Number, contentTypes: Array }
 
   connect() {
     this.uploads = []
@@ -25,12 +25,12 @@ export default class extends Controller {
   // Checks the selection against the upload limits before anything leaves the phone — with
   // direct upload the server only gets to refuse a file after it has been sent — and then
   // starts uploading. The field is emptied either way: the files are held here from now on.
-  selected(event) {
+  async selected(event) {
     const input = event.target
     const files = Array.from(input.files)
     if (files.length === 0) return
 
-    const problem = this.problemWith(files)
+    const problem = await this.problemWith(files)
     input.value = ""
     if (problem) {
       this.show(problem)
@@ -195,7 +195,7 @@ export default class extends Controller {
   }
 
   // The first reason this selection can't be sent, or null when it can.
-  problemWith(files) {
+  async problemWith(files) {
     if (files.length > this.maxFilesValue) {
       return `Envie até ${this.maxFilesValue} fotos por vez. Você escolheu ${files.length}.`
     }
@@ -207,7 +207,25 @@ export default class extends Controller {
     const tooLarge = files.find((file) => file.size > this.maxFileSizeValue)
     if (tooLarge) return `“${tooLarge.name}” tem mais de ${megabytes} MB.`
 
+    const megapixels = Math.round(this.maxPngPixelsValue / 1000000)
+    const tooManyPixels = await this.pngOverPixelLimit(files)
+    if (tooManyPixels) return `“${tooManyPixels.name}” tem mais de ${megapixels} megapixels, o máximo para PNG. Salve em JPEG para enviar.`
+
     return null
+  }
+
+  // The first file that is a PNG with more pixels than the server accepts, or undefined. Goes by
+  // the file's own first bytes, whatever its name says, and reads only those 24: decoding a huge
+  // image just to measure it could take the phone's browser down, the very thing the limit spares
+  // the server.
+  async pngOverPixelLimit(files) {
+    for (const file of files) {
+      const header = new DataView(await file.slice(0, 24).arrayBuffer())
+      const png = header.byteLength === 24 &&
+        header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a && // the signature
+        header.getUint32(12) === 0x49484452 // "IHDR", holding width and height
+      if (png && header.getUint32(16) * header.getUint32(20) > this.maxPngPixelsValue) return file
+    }
   }
 
   show(message) {
