@@ -209,6 +209,63 @@ RSpec.describe Media, type: :model do
       expect(Media.find(photo.id).thumbnail).to be_present
     end
 
+    describe "derivative, under the album's adjustment" do
+      let(:photo) { create(:media, album:) }
+
+      # The variation digests of the :grid derivatives production generated before adjustments
+      # existed (the file's extension sets the variant's format, part of the digest). A neutral
+      # album must keep finding them, or deploying would generate every photo's derivative again.
+      it "is exactly the :grid variant every photo already has while the album is neutral" do
+        { "photo.jpg" => "t3JxV8y7d87AxAjIOjbMSg4pwVA=", "photo.png" => "XOAJWK7B/NuFe4tHiD1/LTOY2oU=" }.each do |fixture, digest|
+          type = Marcel::MimeType.for(extension: File.extname(fixture))
+          photo = create(:media, album:, file: Rack::Test::UploadedFile.new(file_fixture(fixture), type))
+
+          expect(photo.derivative.variation.digest).to eq(digest)
+          expect(photo.derivative.variation.digest).to eq(photo.file.variant(:grid).variation.digest)
+        end
+
+        { "photo.jpeg" => "UjmmzeM//0ssU7x7K0tQ2eHo5FI=", "photo.webp" => "yi7UXtP5DlGYIijQhSnjPwqMvYc=" }.each do |filename, digest|
+          blob = ActiveStorage::Blob.new(filename:, content_type: Marcel::MimeType.for(extension: File.extname(filename)))
+          expect(blob.variant(Media::GRID_TRANSFORMATIONS).variation.digest).to eq(digest)
+        end
+      end
+
+      it "adds the album's adjustment to the :grid pipeline, a variant of its own for each set of values" do
+        album.update!(brightness: 20)
+        brighter = photo.derivative
+        album.update!(brightness: 40)
+
+        expect(brighter.variation.transformations).to include(
+          resize_to_limit: [ 1200, 1200 ], saver: { strip: true }, adjust: { brightness: 1.1, contrast: 1.0, saturation: 1.0 }
+        )
+        expect(brighter.variation.digest).not_to eq(photo.file.variant(:grid).variation.digest)
+        expect(brighter.variation.digest).not_to eq(Media.find(photo.id).derivative.variation.digest)
+      end
+
+      it "is found again from the address the browser asks for it by" do
+        album.update!(saturation: -30)
+        variation = photo.derivative.variation
+
+        expect(ActiveStorage::Variation.wrap(variation.key).digest).to eq(variation.digest)
+      end
+
+      it "is the thumbnail only once generated, apart from the plain one, the original untouched" do
+        perform_enqueued_jobs(only: ActiveStorage::TransformJob) { photo }
+        checksum = photo.file.blob.checksum
+        album.update!(brightness: 60)
+
+        expect(Media.find(photo.id).thumbnail).to be_nil
+        expect(Media.find(photo.id).unadjusted_thumbnail).to be_present
+
+        album.reprocess_variants
+        adjusted = Vips::Image.new_from_buffer(Media.find(photo.id).thumbnail.download, "")
+        plain = Vips::Image.new_from_buffer(photo.file.variant(:grid).processed.download, "")
+
+        expect(adjusted.avg).to be > plain.avg + 10
+        expect(Digest::MD5.base64digest(photo.file.download)).to eq(checksum)
+      end
+    end
+
     it "stands the right way up in the variant when the camera recorded it sideways" do
       sideways = Tempfile.new([ "sideways", ".jpg" ])
       Vips::Image.black(40, 20).copy(interpretation: :srgb)

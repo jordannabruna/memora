@@ -187,7 +187,7 @@ Sem `password_digest`. O epic 264 permite editar o nome de exibição sem que o 
 | `memory_id` | FK | Único |
 | `layout` | enum `GridLayout` | `two_columns`, `highlight_mosaic`, `single_strip` |
 | `filter` | enum `FilterPreset` | `none`, `black_and_white`, `sepia` |
-| `brightness`, `contrast`, `saturation` | integer | Nascem neutros |
+| `brightness`, `contrast`, `saturation` | integer | De `-100` a `100`; nascem neutros (`0`) |
 
 `has_many :media, dependent: :destroy`, `has_many :stickers, dependent: :destroy`. Métodos: `#apply_preset(preset)`, `#reprocess_variants`. Sem título próprio — todos os atributos são de apresentação.
 
@@ -337,7 +337,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 
 1. ~~**Disco efêmero do Render no plano gratuito.**~~ Decidido na sc-276, com medição em produção em 2026-11-15: 75,5 GB livres em `/tmp` (disco do host, compartilhado e não garantido) e 512 MB de memória. O zip é montado num arquivo temporário local, um original por vez escrito em pedaços, enviado ao S3 ao final e apagado em seguida. Streaming direto para o S3 sem passar pelo disco fica como trabalho futuro para acervos grandes; a montagem fica num PORO que só recebe onde escrever, para a troca não mexer em estados, job ou tela
 2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
-3. **Valores neutros dos ajustes.** Definir faixa e valor neutro de `brightness`, `contrast` e `saturation` (sugestão: `0` neutro, de `-100` a `100`) na sc-111, já que o álbum nasce com eles
+3. ~~**Valores neutros dos ajustes.**~~ Decidido na sc-232: inteiros de `-100` a `100`, com `0` neutro (`Album::ADJUSTMENT_RANGE`), validados no model. Cada passo muda o fator da operação no vips (`Album::ADJUSTMENT_STEPS`): nos extremos, brilho e contraste vão de metade a uma vez e meia, e saturação vai do preto e branco ao dobro. A conta é a de `brightness()`, `contrast()` e `saturate()` do CSS, então a pré-via no navegador usa esses filtros com os mesmos números e fica a um ou dois níveis de cor do que o vips gera. Com os três em `0` a derivada é exatamente a `:grid` que toda foto já tem; cada combinação de valores é uma variant própria, e o original nunca muda
 4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`
 5. ~~**Duração da janela de arrependimento e do link de exportação.**~~ Decidido: o pacote fica disponível por 7 dias depois de pronto (sc-287, `Export::AVAILABLE_FOR`) e a conta é apagada 30 dias depois do pedido (sc-300, `User::DELETION_WINDOW`), a janela que as pessoas já conhecem dos grandes serviços. Durante a janela a conta só alcança a tela de exclusão pendente, com três saídas: cancelar, baixar o acervo ou apagar agora
 6. **Reordenação em álbuns grandes.** Seleção e troca resolve ajustes pontuais; se mover fotos em álbuns de trinta incomodar no uso real, reabrir a discussão do arraste depois do TCC

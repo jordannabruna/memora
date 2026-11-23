@@ -25,6 +25,18 @@
 # attribute is presentation — grid layout, filter, brightness/contrast/saturation — and starts at
 # its neutral database default. Editing them is epic 219's job.
 class Album < ApplicationRecord
+  # How far brightness, contrast and saturation go either way from 0, their neutral value — a
+  # decision of sc-232 (docs/kickoff.md §16): -100 to 100 reads as a slider anyone knows, and 0 is
+  # the photo as it was uploaded.
+  ADJUSTMENT_RANGE = -100..100
+
+  # How much one step of each adjustment changes its factor in the vips pipeline (AdjustableVips),
+  # where a factor of 1 leaves the photo as it is. At the ends of the range, brightness and contrast
+  # go from half to one and a half times, and saturation from black and white to twice as vivid.
+  # Strong enough to rescue a dull album without turning it into a different photo. The album
+  # editor's preview reads these same numbers, so it moves as far as the derivative will.
+  ADJUSTMENT_STEPS = { brightness: 0.005, contrast: 0.005, saturation: 0.01 }.freeze
+
   # What came of one upload: the photos that got in, the files that were refused (each with the
   # reason, for the person to read) and whether this upload put the album's first photo in.
   UploadResult = Data.define(:added, :rejected, :first_photo)
@@ -55,6 +67,14 @@ class Album < ApplicationRecord
   enum :filter, { original: "original", black_and_white: "black_and_white", sepia: "sepia" },
     prefix: true, validate: true
 
+  validates(*ADJUSTMENT_STEPS.keys, numericality: {
+    only_integer: true, greater_than_or_equal_to: ADJUSTMENT_RANGE.min, less_than_or_equal_to: ADJUSTMENT_RANGE.max
+  })
+
+  # A new adjustment means new derivatives for every photo, generated in the background. Purging
+  # the ones of earlier values, and showing them while the new ones are generated, is sc-243.
+  after_update_commit :reprocess_variants_later, if: :adjustment_previously_changed?
+
   # Turns one upload — blobs already sitting in the storage service — into photos, in the order
   # received. A refused file doesn't take the others down with it: the valid ones get in and the
   # refused blob is purged, so nothing is left orphaned and billed in the bucket. More files than
@@ -81,6 +101,10 @@ class Album < ApplicationRecord
       media.reset
       reset_cover
       UploadResult.new(added:, rejected:, first_photo: was_empty && added.any?)
+    end.tap do |result|
+      # Active Storage prepares each new photo's plain derivative by itself; an adjusted album
+      # shows another one, which nothing else would generate.
+      reprocess_variants_later if adjusted? && result.added.any?
     end
   end
 
@@ -104,7 +128,44 @@ class Album < ApplicationRecord
     GridArrangement.new(layout, media)
   end
 
+  # Whether any of brightness, contrast and saturation is away from neutral, so the photos show
+  # differently from how they were uploaded.
+  def adjusted?
+    ADJUSTMENT_STEPS.keys.any? { |name| self[name] != 0 }
+  end
+
+  # The adjustment the vips pipeline applies when generating the photos' derivatives
+  # (Media#derivative): the factor of each operation, as AdjustableVips takes them. nil at neutral,
+  # where there is nothing to apply and the photos show the derivative they already have.
+  def adjustment
+    ADJUSTMENT_STEPS.to_h { |name, step| [ name, (1 + self[name] * step).round(3) ] } if adjusted?
+  end
+
+  # Generates every photo's derivative under the album's current adjustment, in order, skipping
+  # the ones already there. Heavy work, so it runs in a job (ReprocessAlbumVariantsJob), never in
+  # a request. A photo that can't be processed — a broken file, or one deleted meanwhile — is
+  # reported and doesn't hold back the rest of the album.
+  def reprocess_variants
+    media.includes(file_attachment: { blob: :variant_records }).each do |photo|
+      Rails.error.handle(Vips::Error, ActiveStorage::FileNotFoundError, context: { media_id: photo.id }) do
+        photo.derivative.processed
+      end
+    end
+  end
+
   private
+
+  # Whether the last save changed brightness, contrast or saturation.
+  def adjustment_previously_changed?
+    ADJUSTMENT_STEPS.keys.any? { |name| saved_change_to_attribute?(name) }
+  end
+
+  # Hands the derivatives of the album's current adjustment to the background. Each job generates
+  # what the album asks for when it runs, so a job enqueued for values changed again since then
+  # simply finds its work done.
+  def reprocess_variants_later
+    ReprocessAlbumVariantsJob.perform_later(self)
+  end
 
   # Refuses every file of an upload for the same reason, purging them all.
   def reject_all(blobs, error)

@@ -1,0 +1,83 @@
+require "rails_helper"
+
+RSpec.describe "Album adjustments", type: :system do
+  include ActiveJob::TestHelper
+
+  let(:memory) { create(:memory, user: User.last, title: "Dia no parque") }
+  let(:photo) { create(:media, album: memory.album) }
+
+  before do
+    OmniAuth.config.test_mode = true
+    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+      provider: "google_oauth2",
+      uid: "108234567890123456789",
+      info: { name: "Ana Souza", email: "ana@example.com", image: "https://lh3.googleusercontent.com/a/photo.jpg" }
+    )
+
+    visit root_path
+    click_button "Fazer login com o Google"
+    expect(page).to have_current_path(root_path)
+
+    perform_enqueued_jobs(only: ActiveStorage::TransformJob) { photo }
+  end
+
+  after do
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+    OmniAuth.config.test_mode = false
+  end
+
+  def tile_image
+    find("turbo-frame#media_#{photo.id} img")
+  end
+
+  it "previews while the slider moves, applies with libvips in the background and goes back to the original" do
+    visit edit_memory_album_path(memory)
+    plain_src = tile_image[:src]
+    expect(page).to have_button("Aplicar", disabled: true)
+    expect(page).to have_button("Restaurar original", disabled: true)
+
+    find("#album_brightness").set(40)
+
+    expect(page).to have_css("output[for=album_brightness]", text: "+40")
+    expect(tile_image[:style]).to include("brightness(1.2) contrast(1) saturate(1)")
+    expect(page).to have_button("Aplicar", disabled: false)
+    expect(memory.album.reload).not_to be_adjusted
+
+    click_button "Aplicar"
+
+    expect(page).to have_text("Preparando foto…")
+    expect(memory.album.reload.brightness).to eq(40)
+
+    perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)
+
+    expect(page).to have_css("turbo-frame#media_#{photo.id} img", wait: 10)
+    expect(tile_image[:style].to_s).not_to include("filter")
+    expect(tile_image[:src]).not_to eq(plain_src)
+    expect(page).to have_css("output[for=album_brightness]", text: "+40")
+
+    click_button "Restaurar original"
+
+    expect(page).to have_css("output[for=album_brightness]", text: "0")
+    expect(page).to have_button("Restaurar original", disabled: true)
+    expect(tile_image[:src]).to eq(plain_src)
+    expect(memory.album.reload).not_to be_adjusted
+  end
+
+  it "previews an adjusted album from the photo as uploaded, and takes the preview back off" do
+    memory.album.update!(saturation: -100)
+    perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)
+    visit edit_memory_album_path(memory)
+    adjusted_src = tile_image[:src]
+
+    find("#album_saturation").set(20)
+
+    expect(tile_image[:style]).to include("saturate(1.2)")
+    expect(tile_image[:src]).not_to eq(adjusted_src)
+
+    find("#album_saturation").set(-100)
+
+    expect(tile_image[:style].to_s).not_to include("filter")
+    expect(tile_image[:src]).to eq(adjusted_src)
+    expect(page).to have_button("Aplicar", disabled: true)
+  end
+end

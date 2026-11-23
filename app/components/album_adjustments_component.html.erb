@@ -1,0 +1,51 @@
+<div data-controller="album-adjustments"
+     data-album-adjustments-steps-value="<%= steps.to_json %>"
+     data-album-adjustments-photos-value="<%= preview_photos.to_json %>"
+     data-album-adjustments-adjusted-value="<%= restorable? %>"
+     data-action="submit->album-adjustments#submit"
+     class="flex flex-col gap-3">
+  <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
+    Vale para todas as fotos do álbum. As originais continuam como você enviou.
+  </p>
+
+  <% if error_messages.any? %>
+    <ul role="alert" class="rounded-xl bg-[#FBE3DE] px-3.5 py-2.5 font-sans text-[13px] text-[#A83D30]">
+      <% error_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= form_with model: @album, url: update_path, method: :patch, id: AlbumAdjustmentsComponent::FORM_ID,
+        class: "flex flex-col gap-1 rounded-xl bg-white border-[1.5px] border-base-300 px-3.5 pt-2.5 pb-1" do |form| %>
+    <% adjustments.each do |name, label, value| %>
+      <div>
+        <div class="flex items-center justify-between">
+          <%= form.label name, label, class: "font-sans text-sm font-medium text-base-content" %>
+          <%# Hidden from screen readers, which hear the slider's own value instead of an update per step. %>
+          <output for="album_<%= name %>" data-album-adjustments-target="output" aria-hidden="true"
+                  class="font-sans text-[13px] font-medium tabular-nums text-[#6B5744]"><%= signed(value) %></output>
+        </div>
+        <%# The input is 44px tall, a touch area larger than the track and thumb drawn inside it.
+            The mark in the middle is 0, the photo as uploaded. %>
+        <div class="relative">
+          <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-base-300" aria-hidden="true"></span>
+          <%= form.range_field name, in: range, step: 1, value:,
+                class: "range range-primary range-sm relative w-full h-11 bg-transparent [--range-fill:0] focus-visible:-outline-offset-2",
+                data: { adjustment: name, album_adjustments_target: "input", action: "input->album-adjustments#preview" } %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="flex gap-2">
+    <%= button_to "Restaurar original", update_path, method: :patch, params: { album: neutral },
+          disabled: !restorable?, form_class: "flex-1",
+          class: "w-full min-h-11 rounded-xl border-[1.5px] border-base-300 bg-white font-sans text-sm font-medium text-[#6B5744] disabled:opacity-50",
+          data: { album_adjustments_target: "restore" } %>
+    <button type="submit" form="<%= AlbumAdjustmentsComponent::FORM_ID %>" data-album-adjustments-target="apply"
+            class="flex-1 min-h-11 rounded-xl bg-primary font-sans text-sm font-medium text-white disabled:opacity-50">
+      Aplicar
+    </button>
+  </div>
+</div>

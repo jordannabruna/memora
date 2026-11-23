@@ -146,6 +146,95 @@ RSpec.describe Album, type: :model do
     end
   end
 
+  describe "adjustments" do
+    it "start neutral, the photos as they were uploaded" do
+      expect(album).not_to be_adjusted
+      expect(album.adjustment).to be_nil
+      expect([ album.brightness, album.contrast, album.saturation ]).to eq([ 0, 0, 0 ])
+    end
+
+    it "go from -100 to 100, in whole steps" do
+      %i[brightness contrast saturation].each do |name|
+        accepts = lambda do |value|
+          album[name] = value
+          album.valid?
+        end
+
+        expect([ -100, -1, 1, 100 ].map(&accepts)).to all(be(true)), name.to_s
+        expect([ -101, 101, 2.5, "muito", nil ].map(&accepts)).to all(be(false)), name.to_s
+        album[name] = 0
+      end
+    end
+
+    it "make the album adjusted when any of them leaves neutral" do
+      album.contrast = -5
+
+      expect(album).to be_adjusted
+    end
+
+    it "are turned into the factors the vips pipeline applies, 1 where nothing changes" do
+      album.assign_attributes(brightness: 20, contrast: -50, saturation: -100)
+
+      expect(album.adjustment).to eq(brightness: 1.1, contrast: 0.75, saturation: 0.0)
+
+      album.assign_attributes(brightness: -100, contrast: 100, saturation: 100)
+      expect(album.adjustment).to eq(brightness: 0.5, contrast: 1.5, saturation: 2.0)
+
+      album.assign_attributes(brightness: 30, contrast: 0, saturation: 0)
+      expect(album.adjustment).to eq(brightness: 1.15, contrast: 1.0, saturation: 1.0)
+    end
+
+    it "have the photos' derivatives generated again in the background when they change" do
+      expect { album.update!(brightness: 30) }.to have_enqueued_job(ReprocessAlbumVariantsJob).with(album)
+      expect { album.update!(brightness: 0, contrast: 0, saturation: 0) }.to have_enqueued_job(ReprocessAlbumVariantsJob)
+    end
+
+    it "leave the derivatives alone when something else changes" do
+      expect { album.update!(layout: :single_strip) }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
+      expect { album.update!(brightness: 0) }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
+    end
+
+    it "have a new photo of an adjusted album prepared with the adjustment too" do
+      album.update!(saturation: -100)
+
+      expect { album.add_media([ uploaded_blob ]) }.to have_enqueued_job(ReprocessAlbumVariantsJob).with(album)
+      expect { create(:memory).album.add_media([ uploaded_blob ]) }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
+    end
+  end
+
+  describe "#reprocess_variants" do
+    it "generates every photo's derivative under the album's adjustment" do
+      photos = Array.new(2) { create(:media, album:) }
+      album.update!(brightness: 40)
+
+      album.reprocess_variants
+
+      photos.each do |photo|
+        expect(Media.find(photo.id).thumbnail).to be_present
+        expect(Media.find(photo.id).unadjusted_thumbnail).to be_nil
+      end
+    end
+
+    it "leaves a derivative already generated as it is" do
+      photo = create(:media, album:)
+      album.update!(brightness: 40)
+      album.reprocess_variants
+
+      expect { album.reprocess_variants }.not_to change { photo.file.blob.variant_records.pluck(:id) }
+    end
+
+    it "goes on with the rest of the album when one photo can't be processed" do
+      broken, fine = create(:media, album:), create(:media, album:)
+      broken.file.blob.update_column(:key, "missing-#{SecureRandom.hex}")
+      album.update!(contrast: 25)
+
+      album.reprocess_variants
+
+      expect(Media.find(broken.id).thumbnail).to be_nil
+      expect(Media.find(fine.id).thumbnail).to be_present
+    end
+  end
+
   describe "#choose_cover" do
     it "makes the photo the cover, taking it from the previous one" do
       first, second = create(:media, album:), create(:media, album:)
