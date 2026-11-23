@@ -95,6 +95,20 @@ class User < ApplicationRecord
     memories.count
   end
 
+  # Erases the account for good: every memory, album, photo, category and export goes, each file
+  # purged from the bucket through the dependent: :destroy cascades above, and then the person's
+  # trail at PostHog. The single path for deleting an account (CLAUDE.md): deleting right away and
+  # the regret window's job (sc-300) both end here, so neither can drift and leave behind residue
+  # the other would have cleaned. Runs in the background (EraseAccountJob), never in a request.
+  #
+  # Sentry offers no way to delete one person's events. It only ever had this internal id — never
+  # email or name (config/initializers/sentry.rb) — which after this points at no one, and those
+  # events age out with Sentry's retention.
+  def erase!
+    destroy!
+    ForgetAnalyticsPersonJob.perform_later(id.to_s)
+  end
+
   # The person's most recent export, which the profile screen shows, or nil when they never asked.
   def latest_export
     exports.order(:id).last
