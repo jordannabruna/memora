@@ -1,0 +1,26 @@
+<%# The container the rows measure themselves against (see the class). %>
+<div class="@container" data-layout="<%= @arrangement.layout %>">
+  <ul class="grid gap-1.5 <%= grid_classes %>">
+    <% @arrangement.tiles.each do |tile| %>
+      <li class="relative rounded-lg overflow-hidden bg-base-200 <%= tile_classes(tile) %>">
+        <%= render(PhotoTileComponent.new(media: tile.photo, memory: @memory, aspect_ratio: tile.aspect_ratio)) %>
+        <% if @deletable %>
+          <%# Outside the tile's frame, which swaps itself while the photo is being prepared. A
+              44px target around a 28px glass circle, confirmed before anything is deleted. %>
+          <%= button_to memory_media_path(@memory, tile.photo), method: :delete,
+                form_class: "absolute top-0 right-0",
+                class: "w-11 h-11 flex items-center justify-center",
+                form: { data: { turbo_confirm: helpers.photo_deletion_confirmation(tile.photo) } } do %>
+            <span class="sr-only">Excluir a foto <%= tile.photo.position %></span>
+            <span class="w-7 h-7 rounded-full bg-[#1C1410]/45 backdrop-blur-sm flex items-center justify-center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+              </svg>
+            </span>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

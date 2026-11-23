@@ -17,12 +17,13 @@ class MediaController < ApplicationController
   end
 
   # One photo's tile in the album grid. The grid asks for it again, every few seconds, while the
-  # photo's derivative is still being generated in the background.
+  # photo's derivative is still being generated in the background. In the strip layout the tile
+  # keeps the photo's own proportion, known by then.
   def show
     memory = Current.user.memories.find(params[:memory_id])
     photo = memory.album.media.find(params[:id])
 
-    render PhotoTileComponent.new(media: photo, memory:), layout: false
+    render PhotoTileComponent.new(media: photo, memory:, aspect_ratio: memory.album.arrangement.aspect_ratio_for(photo)), layout: false
   end
 
   # Removes one photo from the album and purges its file from the bucket (in the background). When

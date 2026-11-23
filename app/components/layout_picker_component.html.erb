@@ -1,0 +1,30 @@
+<div role="group" aria-label="Arranjo da grade" class="grid grid-cols-3 gap-2">
+  <% layouts.each do |layout, label| %>
+    <%= button_to update_path, method: :patch, params: { album: { layout: } },
+          aria: { pressed: current?(layout) },
+          class: "w-full min-h-11 flex flex-col items-center gap-2 rounded-xl border-[1.5px] px-2 pt-3 pb-2.5 font-sans text-xs font-medium " \
+                 "#{current?(layout) ? "border-primary bg-[#FBEBD3] text-base-content" : "border-base-300 bg-white text-[#6B5744]"}" do %>
+      <%# A drawing of the arrangement, in the layout's own proportions. %>
+      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" class="<%= current?(layout) ? "text-primary" : "text-[#D9C9A8]" %>" fill="currentColor">
+        <% case layout %>
+        <% when "two_columns" %>
+          <rect x="0" y="0" width="21" height="21" rx="3"></rect>
+          <rect x="23" y="0" width="21" height="21" rx="3"></rect>
+          <rect x="0" y="23" width="21" height="21" rx="3"></rect>
+          <rect x="23" y="23" width="21" height="21" rx="3"></rect>
+        <% when "highlight_mosaic" %>
+          <rect x="0" y="0" width="29" height="29" rx="3"></rect>
+          <rect x="31" y="0" width="13" height="13.5" rx="3"></rect>
+          <rect x="31" y="15.5" width="13" height="13.5" rx="3"></rect>
+          <rect x="0" y="31" width="13" height="13" rx="3"></rect>
+          <rect x="15.5" y="31" width="13" height="13" rx="3"></rect>
+          <rect x="31" y="31" width="13" height="13" rx="3"></rect>
+        <% when "single_strip" %>
+          <rect x="0" y="0" width="44" height="20" rx="3"></rect>
+          <rect x="0" y="22" width="44" height="22" rx="3"></rect>
+        <% end %>
+      </svg>
+      <%= label %>
+    <% end %>
+  <% end %>
+</div>

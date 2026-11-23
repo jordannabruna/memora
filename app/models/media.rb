@@ -60,6 +60,15 @@ class Media < ApplicationRecord
 
   validate :file_is_an_acceptable_image
 
+  # The photo's proportion, width over height, as the analysis of its file found it — already
+  # upright when the camera recorded a rotation — or nil until the file has been analyzed.
+  def aspect_ratio
+    return unless file.attached?
+
+    width, height = file.metadata.values_at(:width, :height)
+    Rational(width, height) if width.to_i.positive? && height.to_i.positive?
+  end
+
   # The derivative to show, or nil while the background job hasn't generated it yet. Screens ask
   # for this instead of the variant itself: linking to a variant that doesn't exist makes the web
   # process generate it on the spot, and a few phone photos at once are more than the server's
