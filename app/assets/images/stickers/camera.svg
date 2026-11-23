@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "camera": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><rect x="16" y="38" width="96" height="66" rx="14"/><rect x="40" y="26" width="34" height="20" rx="6"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><rect x="16" y="38" width="96" height="66" rx="14"/><rect x="40" y="26" width="34" height="20" rx="6"/></g>
+  <rect x="40" y="26" width="34" height="20" rx="6" fill="#A85E18"/>
+  <rect x="16" y="38" width="96" height="66" rx="14" fill="#C97B2E"/>
+  <rect x="16" y="56" width="96" height="10" fill="#A85E18" opacity=".35"/>
+  <rect x="88" y="45" width="15" height="8" rx="3" fill="#F7CE88"/>
+  <circle cx="64" cy="71" r="25" fill="#FDFAF4"/>
+  <circle cx="64" cy="71" r="17" fill="#4A3728"/>
+  <circle cx="64" cy="71" r="9" fill="#6B5744"/>
+  <circle cx="57" cy="64" r="4.5" fill="#FFFFFF" opacity=".85"/>
+</svg>
