@@ -5,6 +5,9 @@ module Exports
   class DownloadsController < ApplicationController
     include ActiveStorage::SetCurrent
 
+    # The package asked for from the pending screen has to be downloadable from it too.
+    allow_pending_deletion_access only: :show
+
     # How long the redirect URL stays valid — enough to start the download, not to share the link.
     URL_EXPIRES_IN = 5.minutes
 

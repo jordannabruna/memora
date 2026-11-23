@@ -1,8 +1,8 @@
 <% content_for :title, "Apagar conta" %>
 
 <%# The account deletion's confirmation (AccountDeletionsController). In order: what goes away,
-    named in numbers; the export, offered before anything is erased, with its progress over Turbo
-    like on the profile; and the typed word that unlocks the deletion. %>
+    named in numbers, and when; the export, offered before anything is erased, with its progress
+    over Turbo like on the profile; and the typed word that requests the deletion. %>
 <%
   label_classes = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
   word = AccountDeletionsController::CONFIRMATION_WORD
@@ -27,7 +27,11 @@
       <p class="font-sans text-sm text-[#6B5744] leading-relaxed">
         Vão embora <strong class="text-base-content"><%= pluralize(@user.memories_count, "memória", plural: "memórias") %></strong>
         e <strong class="text-base-content"><%= pluralize(@user.media_count, "foto", plural: "fotos") %></strong>,
-        junto com suas categorias e seus pacotes de exportação. Não dá para desfazer.
+        junto com suas categorias e seus pacotes de exportação.
+      </p>
+      <p class="font-sans text-sm text-[#6B5744] leading-relaxed">
+        A conta é apagada daqui a <strong class="text-base-content"><%= deletion_window %></strong>. Até lá, é só entrar de novo para
+        cancelar. Depois, não dá para desfazer.
       </p>
     </section>
 

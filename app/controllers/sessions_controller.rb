@@ -1,6 +1,8 @@
 # The login screen, the OAuth callback that signs the person in, and signing out.
 class SessionsController < ApplicationController
   allow_unauthenticated_access only: %i[new create]
+  # Signing in and out always works, even for an account waiting out its regret window.
+  allow_pending_deletion_access
 
   # The login screen. Someone who's already signed in has no use for it, so they're sent home.
   def new

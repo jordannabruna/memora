@@ -26,3 +26,9 @@ production:
   purge_expired_exports:
     class: PurgeExpiredExportsJob
     schedule: every 15 minutes
+
+  # Same reasoning as above for how often: erases the accounts past User::DELETION_WINDOW. A late
+  # run only keeps an account a little longer than its thirty days.
+  erase_due_accounts:
+    class: EraseDueAccountsJob
+    schedule: every 15 minutes

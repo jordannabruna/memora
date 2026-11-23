@@ -25,8 +25,12 @@ Rails.application.routes.draw do
   # The signed-in person's own profile: there is only ever one, Current.user's, so a singular
   # resource with no id in the URL. Export and account deletion will live on it.
   resource :profile, only: %i[show update]
-  # Deleting the account: the confirmation (new) and the deletion itself (create).
-  resource :account_deletion, only: %i[new create]
+  # Deleting the account, with a regret window: the confirmation (new) and the request (create);
+  # during the window, the pending screen (show), taking the request back (destroy), and erasing
+  # right away — a resource of its own under the deletion, not a custom action.
+  resource :account_deletion, only: %i[new create show destroy] do
+    resource :erasure, only: :create, module: :account_deletions
+  end
 
   # Asking for a package of everything kept (built in the background), and downloading it once
   # ready — the download a resource of its own under the export.

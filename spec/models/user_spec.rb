@@ -2,17 +2,19 @@
 #
 # Table name: users
 #
-#  id         :bigint           not null, primary key
-#  avatar_url :string
-#  email      :string           not null
-#  google_uid :string           not null
-#  name       :string
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id                    :bigint           not null, primary key
+#  avatar_url            :string
+#  deletion_requested_at :datetime
+#  email                 :string           not null
+#  google_uid            :string           not null
+#  name                  :string
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
 #
 # Indexes
 #
-#  index_users_on_google_uid  (google_uid) UNIQUE
+#  index_users_on_deletion_requested_at  (deletion_requested_at)
+#  index_users_on_google_uid             (google_uid) UNIQUE
 #
 
 require "rails_helper"
@@ -134,7 +136,7 @@ RSpec.describe User, type: :model do
     # An account with something of every kind that holds a row or a file: a memory with a photo
     # and its derivative, a category, an export with its package, and the avatar with its own.
     def account_with_everything
-      create(:user).tap do |user|
+      create(:user, :pending_deletion).tap do |user|
         memory = create(:memory, user:, category: create(:category, user:))
         create(:media, album: memory.album, file: photo_file.call).file.variant(:grid).processed
         create(:memory, user:) # without photos
@@ -169,9 +171,73 @@ RSpec.describe User, type: :model do
     end
 
     it "then has the person's trail deleted at PostHog, by the internal id" do
-      user = create(:user)
+      user = create(:user, :pending_deletion)
 
       expect { user.erase! }.to have_enqueued_job(ForgetAnalyticsPersonJob).with(user.id.to_s)
+    end
+
+    it "leaves alone an account that took its request back after the job was enqueued" do
+      user = create(:user, :pending_deletion)
+      create(:memory, user:)
+      enqueued = User.find(user.id) # what the job loads, before the person cancels
+      user.cancel_deletion!
+
+      expect { enqueued.erase! }.not_to have_enqueued_job(ForgetAnalyticsPersonJob)
+      expect(user.reload.memories.count).to eq(1)
+    end
+
+    it "never erases an account whose deletion was never requested" do
+      user = create(:user)
+
+      user.erase!
+
+      expect(User.exists?(user.id)).to be(true)
+    end
+  end
+
+  describe "the regret window" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    it "lasts thirty days" do
+      expect(User::DELETION_WINDOW).to eq(30.days)
+    end
+
+    it "starts when the deletion is requested, erasing nothing" do
+      user = create(:user)
+      create(:memory, user:)
+
+      freeze_time do
+        user.request_deletion!
+
+        expect(user.reload).to be_pending_deletion
+        expect(user.erases_at).to eq(30.days.from_now)
+      end
+      expect(user.memories.count).to eq(1)
+    end
+
+    it "keeps its original date when asked again" do
+      user = create(:user, deletion_requested_at: 3.days.ago)
+
+      expect { user.request_deletion! }.not_to(change { user.reload.deletion_requested_at })
+    end
+
+    it "is cleared completely when the request is taken back" do
+      user = create(:user, :pending_deletion)
+
+      user.cancel_deletion!
+
+      expect(user.reload.deletion_requested_at).to be_nil
+      expect(user).not_to be_pending_deletion
+      expect(user.erases_at).to be_nil
+    end
+
+    it "is due for erasure once over, and not a moment before" do
+      over = create(:user, deletion_requested_at: 30.days.ago - 1.minute)
+      running = create(:user, deletion_requested_at: 30.days.ago + 1.minute)
+      create(:user) # never requested
+
+      expect(User.due_for_erasure).to contain_exactly(over)
+      expect(running).to be_pending_deletion
     end
   end
 end

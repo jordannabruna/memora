@@ -339,7 +339,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
 3. **Valores neutros dos ajustes.** Definir faixa e valor neutro de `brightness`, `contrast` e `saturation` (sugestão: `0` neutro, de `-100` a `100`) na sc-111, já que o álbum nasce com eles
 4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`
-5. **Duração da janela de arrependimento e do link de exportação.** Definir na sc-300 e na sc-287
+5. ~~**Duração da janela de arrependimento e do link de exportação.**~~ Decidido: o pacote fica disponível por 7 dias depois de pronto (sc-287, `Export::AVAILABLE_FOR`) e a conta é apagada 30 dias depois do pedido (sc-300, `User::DELETION_WINDOW`), a janela que as pessoas já conhecem dos grandes serviços. Durante a janela a conta só alcança a tela de exclusão pendente, com três saídas: cancelar, baixar o acervo ou apagar agora
 6. **Reordenação em álbuns grandes.** Seleção e troca resolve ajustes pontuais; se mover fotos em álbuns de trinta incomodar no uso real, reabrir a discussão do arraste depois do TCC
 
 ## 17. Referências
