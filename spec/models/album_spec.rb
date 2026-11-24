@@ -24,6 +24,7 @@ require "rails_helper"
 #
 RSpec.describe Album, type: :model do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:album) { create(:memory).album }
 
@@ -189,6 +190,13 @@ RSpec.describe Album, type: :model do
       expect { album.update!(brightness: 0, contrast: 0, saturation: 0) }.to have_enqueued_job(ReprocessAlbumVariantsJob)
     end
 
+    it "wait a few seconds before being generated, so changes made in a row reach the job as one" do
+      freeze_time do
+        expect { album.update!(contrast: 10) }
+          .to have_enqueued_job(ReprocessAlbumVariantsJob).with(album).at(Album::REPROCESSING_DELAY.from_now)
+      end
+    end
+
     it "leave the derivatives alone when something else changes" do
       expect { album.update!(layout: :single_strip) }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
       expect { album.update!(brightness: 0) }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
@@ -232,6 +240,80 @@ RSpec.describe Album, type: :model do
 
       expect(Media.find(broken.id).thumbnail).to be_nil
       expect(Media.find(fine.id).thumbnail).to be_present
+    end
+
+    describe "purging the derivatives of earlier values" do
+      let!(:photos) { Array.new(3) { create(:media, album:) } }
+
+      before { perform_enqueued_jobs(only: ActiveStorage::TransformJob) }
+
+      # The digests of the derivatives each photo has, :grid and the album's current one expected.
+      def derivatives_left
+        photos.map { |photo| ActiveStorage::VariantRecord.where(blob_id: photo.file.blob_id).pluck(:variation_digest).sort }
+      end
+
+      def derivatives_wanted
+        photos.map { |photo| [ photo.file.variant(:grid), Media.find(photo.id).derivative ].map { |v| v.variation.digest }.uniq.sort }
+      end
+
+      # How many photos libvips processed while the block ran.
+      def transformations
+        count = 0
+        ActiveSupport::Notifications.subscribed(->(*) { count += 1 }, "transform.active_storage") { yield }
+        count
+      end
+
+      # The keys, in the storage service, of every derivative's file there is now.
+      def derivative_keys
+        ActiveStorage::VariantRecord.includes(image_attachment: :blob).map { |record| record.image.blob.key }
+      end
+
+      it "leaves each photo with :grid and the current derivative alone, and no file behind, after any number of changes" do
+        keys = derivative_keys
+        [ { brightness: 30 }, { saturation: -100 }, { brightness: 0, saturation: 0 }, { contrast: 45 }, { contrast: -20 } ].each do |values|
+          perform_enqueued_jobs { album.update!(values) }
+          keys |= derivative_keys
+        end
+
+        purged = keys - derivative_keys
+
+        expect(derivatives_left).to eq(derivatives_wanted)
+        expect(derivatives_left.map(&:size)).to all(eq(2))
+        expect(purged.size).to eq(photos.size * 3)
+        expect(purged.map { |key| ActiveStorage::Blob.service.exist?(key) }).to all(be(false))
+        expect(derivative_keys.map { |key| ActiveStorage::Blob.service.exist?(key) }).to all(be(true))
+        expect(ActiveStorage::Blob.count).to eq(photos.size * 3)
+        expect(ActiveStorage::Blob.unattached).to be_empty
+      end
+
+      it "generates the album once for changes made in a row, under the values left at the end" do
+        perform_enqueued_jobs { album.update!(brightness: 30) }
+        album.update!(brightness: 50)
+        album.update!(contrast: -40)
+        album.update!(saturation: 60)
+        expect(ReprocessAlbumVariantsJob).to have_been_enqueued.exactly(3).times
+
+        generated = transformations { perform_enqueued_jobs(only: ReprocessAlbumVariantsJob) }
+
+        expect(generated).to eq(photos.size)
+        expect(ActiveStorage::PurgeJob).to have_been_enqueued.exactly(photos.size).times
+        expect(derivatives_left).to eq(derivatives_wanted)
+      end
+
+      it "follows a change saved while it runs from the next photo on, the change's own job doing only those before" do
+        perform_enqueued_jobs { album.update!(brightness: 30) }
+        album.update!(brightness: 60)
+        clear_enqueued_jobs
+        midway = ->(*) { Album.find(album.id).update!(brightness: -20) if Album.find(album.id).brightness == 60 }
+
+        first_run = ActiveSupport::Notifications.subscribed(midway, "transform.active_storage") do
+          transformations { album.reprocess_variants }
+        end
+        second_run = transformations { perform_enqueued_jobs(only: ReprocessAlbumVariantsJob) }
+
+        expect([ first_run, second_run ]).to eq([ photos.size, 1 ])
+        expect(derivatives_left).to eq(derivatives_wanted)
+      end
     end
   end
 

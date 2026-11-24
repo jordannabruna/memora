@@ -10,17 +10,47 @@ RSpec.describe PhotoTileComponent, type: :component do
     expect(page).to have_css("turbo-frame#media_#{photo.id}")
     expect(page).to have_css("[role=status]", text: "Preparando foto…")
     expect(page).to have_css("[data-controller='frame-refresh'][data-frame-refresh-src-value='/memories/#{memory.id}/media/#{photo.id}']")
+    expect(page).to have_css("[data-frame-refresh-delay-value='3000']")
     expect(page).to have_no_css("img")
   end
 
-  it "shows the variant, never the original, once it has been generated" do
-    photo.file.variant(:grid).processed
+  it "shows the variant's own file, never the original, once it has been generated" do
+    derivative = photo.file.variant(:grid).processed
 
     render_inline(described_class.new(media: photo, memory:))
 
     image = page.find("turbo-frame#media_#{photo.id} img")
-    expect(image[:src]).to include("/rails/active_storage/representations/")
+    expect(image[:src]).to include("/rails/active_storage/blobs/redirect/#{derivative.image.blob.signed_id}/")
+    expect(image[:src]).not_to include(photo.file.blob.signed_id)
     expect(image[:alt]).to eq("Foto 1 de Dia no parque")
-    expect(page).to have_no_css("[data-controller='frame-refresh']")
+    expect(page).to have_no_css("[data-controller='frame-refresh'], progress")
+  end
+
+  describe "after the album's adjustment changes" do
+    let!(:earlier) { photo.file.variant(:grid).processed }
+
+    before { memory.album.update!(brightness: 30) }
+
+    it "keeps the earlier look, marked as on its way, and asks for itself until the new one exists" do
+      render_inline(described_class.new(media: Media.find(photo.id), memory:))
+
+      image = page.find("turbo-frame#media_#{photo.id} img")
+      expect(image[:src]).to include(earlier.image.blob.signed_id)
+      expect(image[:alt]).to eq("Foto 1 de Dia no parque")
+      expect(page).to have_css("progress[aria-label='Aplicando o ajuste na foto 1']")
+      expect(page).to have_css("[data-controller='frame-refresh'][data-frame-refresh-delay-value='5000']")
+      expect(page).to have_no_text("Preparando foto…")
+    end
+
+    it "swaps to the new look, done asking, once it has been generated" do
+      memory.album.reprocess_variants
+
+      render_inline(described_class.new(media: Media.find(photo.id), memory:))
+
+      image = page.find("turbo-frame#media_#{photo.id} img")
+      expect(image[:src]).not_to include(earlier.image.blob.signed_id)
+      expect(image[:src]).to include(Media.find(photo.id).thumbnail.blob.signed_id)
+      expect(page).to have_no_css("[data-controller='frame-refresh'], progress")
+    end
   end
 end
