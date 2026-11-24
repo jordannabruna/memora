@@ -54,6 +54,7 @@ pt-BR:
         name: "Nome"
         color: "Cor"
       album:
+        filter: "Filtro"
         brightness: "Brilho"
         contrast: "Contraste"
         saturation: "Saturação"
