@@ -106,6 +106,14 @@ class Album < ApplicationRecord
     only_integer: true, greater_than_or_equal_to: ADJUSTMENT_RANGE.min, less_than_or_equal_to: ADJUSTMENT_RANGE.max
   })
 
+  # #adjusted? as SQL, for queries over many albums at once (Media.with_extra_derivatives). The two
+  # must agree — a spec holds them to it.
+  ADJUSTED_SQL = "albums.filter <> 'original' OR albums.brightness <> 0 OR albums.contrast <> 0 OR " \
+                 "albums.saturation <> 0".freeze
+
+  # The albums whose photos show differently from how they were uploaded (#adjusted?).
+  scope :adjusted, -> { where(ADJUSTED_SQL) }
+
   # How long the derivatives of a new adjustment wait before being generated, so changes made in a
   # row — three presets tapped one after the other, an "Aplicar" right after another — reach the
   # job as one (sc-243): the job generates whatever the album asks for when it runs, and the jobs of

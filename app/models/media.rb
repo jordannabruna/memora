@@ -61,6 +61,15 @@ class Media < ApplicationRecord
     attachable.variant :grid, **GRID_TRANSFORMATIONS, preprocessed: true
   end
 
+  # Photos holding more derivatives than their album's look needs — :grid, plus the current one when
+  # the album is adjusted — which is the only place stale ones can be. Counted in SQL, so the sweep
+  # that purges them (PurgeStaleDerivativesJob) never loads the whole collection to find a few.
+  scope :with_extra_derivatives, -> {
+    joins(:album, file_attachment: { blob: :variant_records })
+      .group("media.id", "albums.id")
+      .having("COUNT(active_storage_variant_records.id) > CASE WHEN #{Album::ADJUSTED_SQL} THEN 2 ELSE 1 END")
+  }
+
   before_validation :take_next_position, :become_cover_of_an_empty_album, on: :create
 
   # Not when the whole album is going away with its memory: there is no next photo to speak of.

@@ -32,3 +32,9 @@ production:
   erase_due_accounts:
     class: EraseDueAccountsJob
     schedule: every 15 minutes
+
+  # Same reasoning as above for how often: purges the derivatives of looks albums no longer have.
+  # When there is nothing to purge, a run is a single query.
+  purge_stale_derivatives:
+    class: PurgeStaleDerivativesJob
+    schedule: every 15 minutes

@@ -461,6 +461,42 @@ RSpec.describe Media, type: :model do
       end
     end
 
+    describe ".with_extra_derivatives" do
+      let(:photo) { create(:media, album:) }
+
+      before { photo.file.variant(:grid).processed }
+
+      # A derivative generated under the given look, left where it was — as when nothing purged it.
+      def derivative_under(**values)
+        album.update_columns(values)
+        photo.reload.derivative.processed
+      end
+
+      it "leaves out the photos of a neutral album holding only :grid" do
+        expect(Media.with_extra_derivatives).to be_empty
+      end
+
+      it "finds a photo of a neutral album holding anything beside :grid" do
+        derivative_under(brightness: 20)
+        album.update_columns(brightness: 0)
+
+        expect(Media.with_extra_derivatives).to contain_exactly(photo)
+      end
+
+      it "leaves out the photos of an adjusted album holding :grid and one derivative more" do
+        derivative_under(saturation: -100)
+
+        expect(Media.with_extra_derivatives).to be_empty
+      end
+
+      it "finds a photo of an adjusted album holding more than that" do
+        derivative_under(saturation: -100)
+        derivative_under(filter: "sepia", saturation: 0)
+
+        expect(Media.with_extra_derivatives).to contain_exactly(photo)
+      end
+    end
+
     describe "#purge_stale_derivatives" do
       let(:photo) { create(:media, album:) }
       let(:grid_digest) { photo.file.variant(:grid).variation.digest }
