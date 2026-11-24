@@ -63,6 +63,19 @@ pt-BR:
     coral: "Coral"
     sage: "Sálvia"
     stone: "Pedra"
+  # The names of the sticker catalog's images (StickerCatalog), read to screen readers in place of
+  # the image.
+  sticker_catalog:
+    heart: "Coração"
+    star: "Estrela"
+    sun: "Sol"
+    flower: "Flor"
+    leaf: "Folha"
+    sparkles: "Brilhos"
+    cloud: "Nuvem"
+    music_note: "Nota musical"
+    camera: "Câmera"
+    paper_plane: "Avião de papel"
   media:
     create:
       added:

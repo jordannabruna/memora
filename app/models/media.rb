@@ -44,6 +44,10 @@ class Media < ApplicationRecord
   FILE_PRELOAD = { file_attachment: { blob: { variant_records: { image_attachment: :blob } } } }.freeze
 
   belongs_to :album
+  # destroy, not delete_all, though a sticker holds no file today: one sent by the person would
+  # (out of scope, not ruled out), and destroy is what would purge it — delete_all would leave it
+  # in the bucket without anyone noticing. A photo has five stickers at most, so it costs nothing.
+  has_many :stickers, dependent: :destroy
 
   # The original is kept untouched and never served: it carries the EXIF geolocation. What the
   # product shows is this derivative, saved without metadata (orientation is applied to the

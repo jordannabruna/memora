@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "sparkles": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M54 30Q60.4 63.6 94 70Q60.4 76.4 54 110Q47.6 76.4 14 70Q47.6 63.6 54 30Z"/><path d="M96 15Q98.7 29.3 113 32Q98.7 34.7 96 49Q93.3 34.7 79 32Q93.3 29.3 96 15Z"/><path d="M100 85Q101.8 94.2 111 96Q101.8 97.8 100 107Q98.2 97.8 89 96Q98.2 94.2 100 85Z"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M54 30Q60.4 63.6 94 70Q60.4 76.4 54 110Q47.6 76.4 14 70Q47.6 63.6 54 30Z"/><path d="M96 15Q98.7 29.3 113 32Q98.7 34.7 96 49Q93.3 34.7 79 32Q93.3 29.3 96 15Z"/><path d="M100 85Q101.8 94.2 111 96Q101.8 97.8 100 107Q98.2 97.8 89 96Q98.2 94.2 100 85Z"/></g>
+  <path d="M54 30Q60.4 63.6 94 70Q60.4 76.4 54 110Q47.6 76.4 14 70Q47.6 63.6 54 30Z" fill="#E8A83C" stroke="#E8A83C" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M54 50Q57.2 66.8 74 70Q57.2 73.2 54 90Q50.8 73.2 34 70Q50.8 66.8 54 50Z" fill="#F7CE88"/>
+  <path d="M96 15Q98.7 29.3 113 32Q98.7 34.7 96 49Q93.3 34.7 79 32Q93.3 29.3 96 15Z" fill="#E0897A" stroke="#E0897A" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M100 85Q101.8 94.2 111 96Q101.8 97.8 100 107Q98.2 97.8 89 96Q98.2 94.2 100 85Z" fill="#C97B2E" stroke="#C97B2E" stroke-width="3" stroke-linejoin="round"/>
+</svg>
