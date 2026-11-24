@@ -7,6 +7,7 @@ require "rails_helper"
 #  id         :bigint           not null, primary key
 #  brightness :integer          default(0), not null
 #  contrast   :integer          default(0), not null
+#  curated_at :datetime
 #  filter     :string           default("original"), not null
 #  layout     :string           default("two_columns"), not null
 #  saturation :integer          default(0), not null
@@ -262,6 +263,55 @@ RSpec.describe Album, type: :model do
       expect { album.choose_cover(stranger) }.to raise_error(ArgumentError)
       expect(first.reload).to be_cover
       expect(stranger.reload).to be_cover
+    end
+  end
+
+  describe "#own_stickers" do
+    it "has only the album's own stickers, not those on its photos" do
+      own = create(:sticker, album:, position: :center)
+      create(:sticker, media: create(:media, album:), position: :center)
+
+      expect(album.own_stickers).to eq([ own ])
+      expect(album.stickers.size).to eq(2)
+    end
+
+    it "sticks a sticker on the album itself" do
+      sticker = album.own_stickers.create!(catalog_key: "star", position: :top_left)
+
+      expect(sticker).not_to be_on_photo
+      expect(sticker.album).to eq(album)
+    end
+  end
+
+  describe "#curated!" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    it "marks the album the first time and says so, only that time" do
+      expect(album.curated_at).to be_nil
+
+      expect(album.curated!).to be(true)
+      expect(album.reload.curated_at).to be_present
+      expect(album.curated!).to be(false)
+    end
+
+    it "is the first time only once, even for another copy of the album that didn't know" do
+      stale = Album.find(album.id)
+
+      expect(album.curated!).to be(true)
+      expect(stale.curated!).to be(false)
+    end
+
+    it "keeps the first mark, and leaves nothing unsaved behind" do
+      album.curated!
+      first = album.reload.curated_at
+
+      travel 1.day do
+        album.update!(layout: :single_strip)
+        album.curated!
+      end
+
+      expect(album).not_to be_changed
+      expect(album.reload.curated_at).to eq(first)
     end
   end
 end

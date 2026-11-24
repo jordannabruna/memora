@@ -1,0 +1,22 @@
+<%# Every link asks Turbo for a replace visit to the editor itself, which morphs the page in place
+    and keeps the scroll (albums/edit). The chosen slot scrolls into sight above the catalog's panel
+    when the panel would cover it. %>
+<div class="<%= layer_classes %>">
+  <% slots.each do |position, sticker| %>
+    <%= link_to path(position), class: target_classes(position),
+          aria: { label: label(position, sticker), current: (true if chosen?(position)) },
+          data: { turbo_action: "replace", controller: ("scroll-into-view" if chosen?(position)) },
+          style: ("scroll-margin-bottom: 20rem" if chosen?(position)) do %>
+      <% if sticker %>
+        <%= image_tag sticker.catalog_entry.asset_path, alt: "", draggable: false, class: StickerLayerComponent::IMAGE %>
+      <% else %>
+        <span class="w-[calc(var(--slot)*0.62)] h-[calc(var(--slot)*0.62)] rounded-full border-2 border-white flex items-center justify-center shadow-[0_1px_4px_rgba(28,20,16,0.4)] <%= chosen?(position) ? "bg-primary" : "border-dashed bg-[#1C1410]/45 backdrop-blur-[2px]" %>">
+          <svg class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

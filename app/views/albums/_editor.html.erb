@@ -1,6 +1,7 @@
 <%# The part of the album editor that changes with each choice: the layouts, the current one
     marked, the adjustments, and the photos laid out under it, with the photo picked to be moved
-    (selected), if any. Replaced as a whole after a choice (update). The adjustments sit above the
+    (selected), if any — or, in sticker mode (sticker_mode, a StickerMode), with the slots to stick
+    stickers at. Replaced as a whole after a choice (update). The adjustments sit above the
     photos, so the first ones stay in sight while a slider previews on them. %>
 <div id="album-editor" class="flex flex-col gap-6">
   <section aria-labelledby="layout-heading" class="flex flex-col gap-2.5">
@@ -14,10 +15,28 @@
   </section>
 
   <section aria-labelledby="photos-heading" class="flex flex-col gap-2.5">
-    <h2 id="photos-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
-      Fotos (<%= album.media.size %>)
-    </h2>
-    <% if album.media.any? %>
+    <div class="flex items-center justify-between">
+      <h2 id="photos-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
+        Fotos (<%= album.media.size %>)
+      </h2>
+      <% if album.media.any? %>
+        <%# Into sticker mode (StickerEditorComponent). A 44px-tall target around the label, spilling
+            over the space around the heading rather than pushing the photos down. %>
+        <%= link_to edit_memory_album_path(memory, stickers: "photos"),
+              class: "-my-3.5 -mr-2 min-h-11 px-2 flex items-center gap-1.5 font-sans text-[13px] font-medium text-primary",
+              data: { turbo_action: "replace" } do %>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V9z"></path>
+            <path d="M15 3v4a2 2 0 002 2h4"></path>
+            <path d="M9 14.5s1 1.5 3 1.5 3-1.5 3-1.5"></path>
+          </svg>
+          Colar adesivos
+        <% end %>
+      <% end %>
+    </div>
+    <% if local_assigns[:sticker_mode] %>
+      <%= render(StickerEditorComponent.new(memory:, mode: sticker_mode, error: local_assigns[:sticker_error])) %>
+    <% elsif album.media.any? %>
       <%= render(PhotoReorderComponent.new(memory:, selected: local_assigns[:selected])) %>
     <% else %>
       <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">

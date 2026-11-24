@@ -1,0 +1,9 @@
+<%# The targets always cover a photo in the grid; tile-sized stand-ins play the photo, at the
+    mosaic's small tiles and at two columns. %>
+<div class="flex flex-wrap items-start gap-4 p-4">
+  <% [ 110, 164 ].each do |size| %>
+    <div class="relative rounded-lg overflow-hidden bg-[#C97B2E]" style="width: <%= size %>px; height: <%= size %>px">
+      <%= render(StickerSlotsComponent.new(memory:, mode:, photo:)) %>
+    </div>
+  <% end %>
+</div>

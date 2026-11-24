@@ -23,6 +23,22 @@ class AlbumGridComponentPreview < ViewComponent::Preview
     render(AlbumGridComponent.new(memory: memory(:two_columns, 4), deletable: true))
   end
 
+  # Stickers on the photos, at their tiles' slots, and on the album itself, at the grid's corners
+  # and center. Switch the layout: each photo's stickers go along with it.
+  # @param layout select { choices: [two_columns, highlight_mosaic, single_strip] }
+  def with_stickers(layout: "highlight_mosaic")
+    memory = memory(layout, 5)
+    photos = memory.album.media
+    photos[0].stickers.build(id: 1, catalog_key: "heart", position: "top_left")
+    photos[0].stickers.build(id: 2, catalog_key: "star", position: "bottom_right")
+    photos[1].stickers.build(id: 3, catalog_key: "sun", position: "center")
+    photos[3].stickers.build(id: 4, catalog_key: "leaf", position: "top_right")
+    memory.album.own_stickers.build(id: 5, catalog_key: "sparkles", position: "top_right")
+    memory.album.own_stickers.build(id: 6, catalog_key: "camera", position: "bottom_left")
+
+    render(AlbumGridComponent.new(memory:, deletable: true))
+  end
+
   private
 
   # An album of photos still being prepared, which is enough to show where each one sits.

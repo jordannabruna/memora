@@ -188,6 +188,7 @@ Sem `password_digest`. O epic 264 permite editar o nome de exibição sem que o 
 | `layout` | enum `GridLayout` | `two_columns`, `highlight_mosaic`, `single_strip` |
 | `filter` | enum `FilterPreset` | `none`, `black_and_white`, `sepia` |
 | `brightness`, `contrast`, `saturation` | integer | De `-100` a `100`; nascem neutros (`0`) |
+| `curated_at` | datetime | Primeira curadoria do álbum — arranjo, ordem, ajuste ou adesivo (sc-256). Vazio enquanto o álbum é só depósito |
 
 `has_many :media, dependent: :destroy`, `has_many :stickers, dependent: :destroy`. Métodos: `#apply_preset(preset)`, `#reprocess_variants`. Sem título próprio — todos os atributos são de apresentação.
 
@@ -209,6 +210,14 @@ Modelado na sc-249:
 - **Um adesivo por slot**, já que empilhamento está fora: índice único parcial por (`media_id`, `position`) e, entre os adesivos do próprio álbum, por (`album_id`, `position`), com a validação correspondente no model. A posição é relativa à foto ou ao álbum, nunca coordenada da tela: trocar o arranjo da grade não desloca nenhum adesivo
 - **Catálogo** em `StickerCatalog`: SVGs desenhados para o Memora, versionados em `app/assets/images/stickers` e identificados pela chave, com o rótulo no locale (`sticker_catalog.<chave>`). O adesivo guarda a chave, nunca arquivo. Uma chave publicada não é renomeada nem removida, porque há adesivos salvos apontando para ela
 - `Album` e `Media` têm `has_many :stickers, dependent: :destroy`. O adesivo não tem arquivo hoje, mas um adesivo enviado pelo usuário teria, e só `destroy` o purgaria — com `delete_all` o arquivo ficaria no bucket sem ninguém perceber. Excluir o adesivo não toca na foto
+
+Colado na sc-256:
+
+- **Composição na renderização**, sobre a derivada, onde quer que a grade apareça (tela da memória e editor). Capa, timeline e escolha de capa mostram a foto sem adesivos: são o rosto da memória, não a composição do álbum, e os cantos do hero já têm controles
+- **Tamanho relativo ao que segura o adesivo**: 28% do lado menor do tile, entre 28px e 72px; os do álbum, 16% da largura da grade, entre 44px e 64px. O slot em volta é um quarto maior que o desenho e nunca menor que 44px — é o alvo de toque no modo adesivos
+- **Cantos do álbum são os cantos do quadro da grade**, e o centro, o centro dela. O adesivo do álbum sai 12px para fora da borda (dentro da margem de 16px das telas), para se ler como do álbum e não da foto do canto, que recorta os seus ao próprio tile. Fica no lugar quando as fotos mudam; o da foto vai junto com ela
+- **Modo adesivos no editor**, com o estado na URL (`?stickers=photos|album`, `&photo=`, `&slot=`), funcionando sem JavaScript. Fotos e álbum são decorados em turnos, porque os alvos dos cantos do álbum caem sobre os dos cantos das fotos. Slot vazio abre o catálogo; slot ocupado abre o catálogo para trocar e o botão de remover. Tudo é salvo no toque, sem confirmação
+- O botão de excluir foto da tela da memória fica no meio da borda superior, o único lugar da foto que nenhum slot ocupa
 
 ### `Export`
 
