@@ -37,6 +37,25 @@ class Album < ApplicationRecord
   # editor's preview reads these same numbers, so it moves as far as the derivative will.
   ADJUSTMENT_STEPS = { brightness: 0.005, contrast: 0.005, saturation: 0.01 }.freeze
 
+  # The tone each filter lays over the photos, as the amount of the CSS function of the same name
+  # (sepia(1): the full tone), which AdjustableVips reproduces in the vips pipeline. "original"
+  # lays none. The album editor's preview reads it too, as it reads the steps above.
+  FILTER_TONES = { sepia: 1.0 }.freeze
+
+  # The named looks the album editor offers, in the order shown. Decided in sc-238: a preset is
+  # only a name for values of the same fields a person sets by hand — the three adjustments and the
+  # filter — never a column or a way of applying of its own. Choosing one puts its values on the
+  # sliders, "Aplicar" saves them like any others, and the same pipeline and reprocessing follow.
+  # Black and white is saturation at -100; sepia is the one look the sliders can't make, a tone,
+  # so it takes the filter. Which preset an album has isn't stored: it is the one its values match
+  # (#preset), so moving a slider after choosing one makes it a look of the person's own.
+  PRESETS = {
+    black_and_white: { filter: "original", brightness: 0, contrast: 0, saturation: -100 },
+    sepia: { filter: "sepia", brightness: 0, contrast: 0, saturation: 0 },
+    vivid: { filter: "original", brightness: 0, contrast: 20, saturation: 40 },
+    soft: { filter: "original", brightness: 10, contrast: -30, saturation: -20 }
+  }.freeze
+
   # What came of one upload: the photos that got in, the files that were refused (each with the
   # reason, for the person to read) and whether this upload put the album's first photo in.
   UploadResult = Data.define(:added, :rejected, :first_photo)
@@ -65,11 +84,12 @@ class Album < ApplicationRecord
   enum :layout, { two_columns: "two_columns", highlight_mosaic: "highlight_mosaic", single_strip: "single_strip" },
     prefix: true, validate: true
 
-  # Colour treatment applied in the vips pipeline when generating derivatives, never in CSS.
+  # The colour tone laid over the photos (FILTER_TONES), in the same vips operation as the
+  # adjustments when generating derivatives, never in CSS. No black_and_white since sc-238: it is
+  # saturation at -100, which the slider shows and can take back, where a tone would hide it.
   # "original" rather than "none": an enum value named none would generate Album.none, which
   # collides with Active Record's own method (docs/kickoff.md, known gotchas).
-  enum :filter, { original: "original", black_and_white: "black_and_white", sepia: "sepia" },
-    prefix: true, validate: true
+  enum :filter, { original: "original", sepia: "sepia" }, prefix: true, validate: true
 
   validates(*ADJUSTMENT_STEPS.keys, numericality: {
     only_integer: true, greater_than_or_equal_to: ADJUSTMENT_RANGE.min, less_than_or_equal_to: ADJUSTMENT_RANGE.max
@@ -132,17 +152,34 @@ class Album < ApplicationRecord
     GridArrangement.new(layout, media)
   end
 
-  # Whether any of brightness, contrast and saturation is away from neutral, so the photos show
-  # differently from how they were uploaded.
+  # Whether the photos show differently from how they were uploaded: a filter's tone, or any of
+  # brightness, contrast and saturation away from neutral.
   def adjusted?
-    ADJUSTMENT_STEPS.keys.any? { |name| self[name] != 0 }
+    !filter_original? || ADJUSTMENT_STEPS.keys.any? { |name| self[name] != 0 }
   end
 
   # The adjustment the vips pipeline applies when generating the photos' derivatives
-  # (Media#derivative): the factor of each operation, as AdjustableVips takes them. nil at neutral,
-  # where there is nothing to apply and the photos show the derivative they already have.
+  # (Media#derivative): the factor of each operation, as AdjustableVips takes them, plus the
+  # filter's tone when there is one. nil at neutral, where there is nothing to apply and the photos
+  # show the derivative they already have. Without a tone the hash is exactly what it was before
+  # filters existed, so albums adjusted by then keep the derivatives they have.
   def adjustment
-    ADJUSTMENT_STEPS.to_h { |name, step| [ name, (1 + self[name] * step).round(3) ] } if adjusted?
+    return unless adjusted?
+
+    factors = ADJUSTMENT_STEPS.to_h { |name, step| [ name, (1 + self[name] * step).round(3) ] }
+    FILTER_TONES.slice(filter.to_sym).merge(factors)
+  end
+
+  # Gives the album the preset's look (PRESETS), without saving — the single place a preset turns
+  # into values. Raises KeyError for a name that is no preset.
+  def apply_preset(preset)
+    assign_attributes(PRESETS.fetch(preset.to_sym))
+  end
+
+  # The preset the album's values are exactly, or nil: the photos as uploaded, or a look of the
+  # person's own. Derived rather than stored, so it never names a preset no longer applied.
+  def preset
+    PRESETS.key({ filter:, brightness:, contrast:, saturation: })
   end
 
   # Generates every photo's derivative under the album's current adjustment, in order, skipping
@@ -159,9 +196,9 @@ class Album < ApplicationRecord
 
   private
 
-  # Whether the last save changed brightness, contrast or saturation.
+  # Whether the last save changed brightness, contrast, saturation or the filter.
   def adjustment_previously_changed?
-    ADJUSTMENT_STEPS.keys.any? { |name| saved_change_to_attribute?(name) }
+    saved_change_to_filter? || ADJUSTMENT_STEPS.keys.any? { |name| saved_change_to_attribute?(name) }
   end
 
   # Hands the derivatives of the album's current adjustment to the background. Each job generates

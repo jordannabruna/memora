@@ -186,10 +186,12 @@ Sem `password_digest`. O epic 264 permite editar o nome de exibição sem que o 
 |---|---|---|
 | `memory_id` | FK | Único |
 | `layout` | enum `GridLayout` | `two_columns`, `highlight_mosaic`, `single_strip` |
-| `filter` | enum `FilterPreset` | `none`, `black_and_white`, `sepia` |
+| `filter` | enum | `original`, `sepia` — o tom aplicado antes dos ajustes |
 | `brightness`, `contrast`, `saturation` | integer | De `-100` a `100`; nascem neutros (`0`) |
 
-`has_many :media, dependent: :destroy`, `has_many :stickers, dependent: :destroy`. Métodos: `#apply_preset(preset)`, `#reprocess_variants`. Sem título próprio — todos os atributos são de apresentação.
+`has_many :media, dependent: :destroy`, `has_many :stickers, dependent: :destroy`. Métodos: `#apply_preset(preset)`, `#preset`, `#reprocess_variants`. Sem título próprio — todos os atributos são de apresentação.
+
+Os filtros nomeados (sc-238) são presets, não um campo: cada um é um nome para valores dos mesmos campos que a pessoa mexe à mão (`Album::PRESETS`: preto e branco, sépia, vívido e suave). Escolher um põe os valores nos controles, "Aplicar" salva como qualquer outro ajuste, e o pipeline e o reprocessamento são os mesmos — nenhuma coluna nova, nenhuma segunda forma de aplicar. Preto e branco é saturação `-100`. Sépia é um tom, que os três controles não fazem; ele fica em `filter`, coluna que já existia, e entra na mesma operação `adjust` do vips com a matriz de `sepia()` do CSS, antes dos três fatores. Por isso `filter` perdeu o valor `black_and_white`: preto e branco como tom esconderia a saturação atrás de um controle que não a mostra. O preset do álbum não é guardado: `#preset` é o que os valores atuais formam exatamente, então mexer num controle depois de escolher um preset faz a tela mostrar "Personalizado", e não um preset que não está mais aplicado. O tom continua até outro preset ou "Restaurar original".
 
 ### `Media`
 
@@ -321,6 +323,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 | Posicionamento livre implícito no álbum | Grades pré-definidas e adesivos em slots fixos |
 | Categorias fixas globais | Categorias do usuário, opcionais na memória |
 | Sem exportação ou exclusão de conta | `Export` e `deletion_requested_at` para portabilidade e eliminação (LGPD) |
+| `Album.filtro` como `FilterPreset` (`none`, `black_and_white`, `sepia`), o preset escolhido | Preset derivado dos valores (`#preset`), sem coluna; `filter` guarda só o tom (`original`, `sepia`), e preto e branco é saturação `-100` (sc-238) |
 
 ## 14. Testes
 
@@ -344,7 +347,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 
 1. ~~**Disco efêmero do Render no plano gratuito.**~~ Decidido na sc-276, com medição em produção em 2026-11-15: 75,5 GB livres em `/tmp` (disco do host, compartilhado e não garantido) e 512 MB de memória. O zip é montado num arquivo temporário local, um original por vez escrito em pedaços, enviado ao S3 ao final e apagado em seguida. Streaming direto para o S3 sem passar pelo disco fica como trabalho futuro para acervos grandes; a montagem fica num PORO que só recebe onde escrever, para a troca não mexer em estados, job ou tela
 2. ~~**Slot `center` do adesivo.**~~ Decidido na sc-249: `center` fica, ao lado dos quatro cantos — a story da modelagem lista o centro entre as posições e o diagrama já o tinha em `StickerSlot`. Vale para a foto e para o próprio álbum, e cada slot comporta um adesivo só
-3. ~~**Valores neutros dos ajustes.**~~ Decidido na sc-232: inteiros de `-100` a `100`, com `0` neutro (`Album::ADJUSTMENT_RANGE`), validados no model. Cada passo muda o fator da operação no vips (`Album::ADJUSTMENT_STEPS`): nos extremos, brilho e contraste vão de metade a uma vez e meia, e saturação vai do preto e branco ao dobro. A conta é a de `brightness()`, `contrast()` e `saturate()` do CSS, então a pré-via no navegador usa esses filtros com os mesmos números e fica a um ou dois níveis de cor do que o vips gera. Com os três em `0` a derivada é exatamente a `:grid` que toda foto já tem; cada combinação de valores é uma variant própria, e o original nunca muda
+3. ~~**Valores neutros dos ajustes.**~~ Decidido na sc-232: inteiros de `-100` a `100`, com `0` neutro (`Album::ADJUSTMENT_RANGE`), validados no model. Cada passo muda o fator da operação no vips (`Album::ADJUSTMENT_STEPS`): nos extremos, brilho e contraste vão de metade a uma vez e meia, e saturação vai do preto e branco ao dobro. A conta é a de `brightness()`, `contrast()` e `saturate()` do CSS, então a pré-via no navegador usa esses filtros com os mesmos números e fica a um ou dois níveis de cor do que o vips gera. Com os três em `0` a derivada é exatamente a `:grid` que toda foto já tem; cada combinação de valores é uma variant própria, e o original nunca muda. O tom sépia dos presets (sc-238) segue a mesma regra: matriz de `sepia()` do CSS no vips, antes dos três fatores, e o mesmo `sepia()` na pré-via. Sem tom, os fatores mantêm a forma de antes, e álbuns já ajustados continuam com as derivadas que têm
 4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`
 5. ~~**Duração da janela de arrependimento e do link de exportação.**~~ Decidido: o pacote fica disponível por 7 dias depois de pronto (sc-287, `Export::AVAILABLE_FOR`) e a conta é apagada 30 dias depois do pedido (sc-300, `User::DELETION_WINDOW`), a janela que as pessoas já conhecem dos grandes serviços. Durante a janela a conta só alcança a tela de exclusão pendente, com três saídas: cancelar, baixar o acervo ou apagar agora
 6. **Reordenação em álbuns grandes.** Seleção e troca resolve ajustes pontuais; se mover fotos em álbuns de trinta incomodar no uso real, reabrir a discussão do arraste depois do TCC

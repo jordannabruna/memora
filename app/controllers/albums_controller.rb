@@ -37,6 +37,6 @@ class AlbumsController < ApplicationController
   end
 
   def album_params
-    params.expect(album: [ :layout, :brightness, :contrast, :saturation ])
+    params.expect(album: [ :layout, :filter, :brightness, :contrast, :saturation ])
   end
 end
