@@ -45,12 +45,16 @@ RSpec.describe "Album adjustments", type: :system do
 
     click_button "Aplicar"
 
-    expect(page).to have_text("Preparando foto…")
+    # The photo goes on showing how it was, marked, until the new look has been generated.
+    expect(page).to have_css("turbo-frame#media_#{photo.id} progress[aria-label='Aplicando o ajuste na foto 1']")
+    expect(tile_image[:src]).to eq(plain_src)
+    expect(tile_image[:style].to_s).not_to include("filter")
+    expect(page).to have_no_text("Preparando foto…")
     expect(memory.album.reload.brightness).to eq(40)
 
     perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)
 
-    expect(page).to have_css("turbo-frame#media_#{photo.id} img", wait: 10)
+    expect(page).to have_no_css("turbo-frame#media_#{photo.id} progress", wait: 10)
     expect(tile_image[:style].to_s).not_to include("filter")
     expect(tile_image[:src]).not_to eq(plain_src)
     expect(page).to have_css("output[for=album_brightness]", text: "+40")
@@ -91,12 +95,13 @@ RSpec.describe "Album adjustments", type: :system do
 
     click_button "Aplicar"
 
-    expect(page).to have_text("Preparando foto…")
+    # The earlier look stays on screen, with a bar, until the sepia derivative is ready.
+    expect(page).to have_css("turbo-frame#media_#{photo.id} progress")
     expect(memory.album.reload).to be_filter_sepia
 
     perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)
 
-    expect(page).to have_css("turbo-frame#media_#{photo.id} img", wait: 10)
+    expect(page).to have_no_css("turbo-frame#media_#{photo.id} progress", wait: 15)
     expect(tile_image[:style].to_s).not_to include("filter")
     expect(tile_image[:src]).not_to eq(plain_src)
     expect(page).to have_css(look, text: "Sépia")

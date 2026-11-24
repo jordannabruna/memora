@@ -58,8 +58,9 @@ RSpec.describe "Memories", type: :request do
 
       get root_path
 
-      expect(response.body.scan("/rails/active_storage/representations/").size).to eq(1)
-      expect(response.body).not_to include("/rails/active_storage/blobs/")
+      expect(response.body.scan("/rails/active_storage/blobs/").size).to eq(1)
+      expect(response.body).to include(rails_blob_path(photo.thumbnail, only_path: true))
+      expect(response.body).not_to include(photo.file.blob.signed_id)
       expect(response.body).to include("linear-gradient")
     end
 
@@ -318,7 +319,7 @@ RSpec.describe "Memories", type: :request do
       many = count_queries { get root_path }
 
       expect(many).to eq(one)
-      expect(response.body.scan("/rails/active_storage/representations/").size).to eq(4)
+      expect(response.body.scan("/rails/active_storage/blobs/").size).to eq(4)
     end
   end
 
@@ -555,7 +556,10 @@ RSpec.describe "Memories", type: :request do
       expect(response.body).to include(memory_media_cover_path(memory, first))
       expect(response.body).to include(memory_media_cover_path(memory, second))
       expect(response.body.scan(%(aria-pressed="true")).size).to eq(1)
-      expect(response.body).not_to include("/rails/active_storage/blobs/")
+      [ first, second ].each do |photo|
+        expect(response.body).to include(rails_blob_path(photo.thumbnail, only_path: true))
+        expect(response.body).not_to include(photo.file.blob.signed_id)
+      end
     end
 
     it "offers no cover to choose while the album is empty" do

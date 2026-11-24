@@ -248,7 +248,7 @@ Colado na sc-256:
 **Um caminho só para apagar conta.** "Apagar agora" e o job da janela de arrependimento usam o mesmo código. Duas rotinas significam uma delas desatualizada deixando resíduo.
 
 **Privacidade.**
-- Grade e lightbox servem sempre a variant, nunca o original — o original carrega geolocalização no EXIF
+- Grade e lightbox servem sempre a variant, nunca o original — o original carrega geolocalização no EXIF. A tela aponta para o arquivo da própria derivada (`Media#thumbnail`), não para o endereço da variant: esse leva o id assinado do original e, quando a derivada já foi purgada, faz o processo web gerá-la de novo na requisição (sc-243)
 - Orientação do EXIF respeitada na exibição; geolocalização não armazenada
 - Terceiros (PostHog, Sentry) identificam só pelo id interno, nunca por email ou nome
 - Exclusão de conta remove a identificação no PostHog e no Sentry

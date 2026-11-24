@@ -40,8 +40,8 @@ RSpec.describe "Media", type: :request do
         get memory_path(memory)
 
         expect(response.body).to include("Fotos (1)")
-        expect(response.body).to include("/rails/active_storage/representations/")
-        expect(response.body).not_to include(rails_blob_path(photo.file, only_path: true))
+        expect(response.body).to include(rails_blob_path(photo.thumbnail, only_path: true))
+        expect(response.body).not_to include(photo.file.blob.signed_id)
         expect(response.body).not_to include("Seu álbum está esperando as fotos.")
       end
 
@@ -139,8 +139,26 @@ RSpec.describe "Media", type: :request do
 
         get memory_media_path(memory, photo)
 
-        expect(response.body).to include("/rails/active_storage/representations/")
+        expect(response.body).to include(rails_blob_path(photo.thumbnail, only_path: true))
         expect(response.body).not_to include("Preparando foto…")
+      end
+
+      it "answers the earlier look while the album's new adjustment is generated, then the new one" do
+        earlier = photo.file.variant(:grid).processed.image
+        memory.album.update!(saturation: -60)
+
+        get memory_media_path(memory, photo)
+
+        expect(response.body).to include(rails_blob_path(earlier, only_path: true))
+        expect(response.body).to include("Aplicando o ajuste")
+        expect(response.body).not_to include("Preparando foto…")
+
+        memory.album.reprocess_variants
+        get memory_media_path(memory, photo)
+
+        expect(response.body).to include(rails_blob_path(Media.find(photo.id).thumbnail, only_path: true))
+        expect(response.body).not_to include(rails_blob_path(earlier, only_path: true))
+        expect(response.body).not_to include("Aplicando o ajuste")
       end
 
       it "responds 404 for a photo in another user's memory" do
@@ -170,7 +188,7 @@ RSpec.describe "Media", type: :request do
         photo = create(:media, album: memory.album)
         photo.file.variant(:grid).processed
         blob = photo.file.blob
-        variant_blob = photo.thumbnail.image.blob
+        variant_blob = photo.thumbnail.blob
 
         perform_enqueued_jobs { delete memory_media_path(memory, photo) }
 

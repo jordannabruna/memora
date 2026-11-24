@@ -106,8 +106,15 @@ class Album < ApplicationRecord
     only_integer: true, greater_than_or_equal_to: ADJUSTMENT_RANGE.min, less_than_or_equal_to: ADJUSTMENT_RANGE.max
   })
 
-  # A new adjustment means new derivatives for every photo, generated in the background. Purging
-  # the ones of earlier values, and showing them while the new ones are generated, is sc-243.
+  # How long the derivatives of a new adjustment wait before being generated, so changes made in a
+  # row — three presets tapped one after the other, an "Aplicar" right after another — reach the
+  # job as one (sc-243): the job generates whatever the album asks for when it runs, and the jobs of
+  # the changes before find the work done. Short, because the photos only change once it is over;
+  # the screens show the previous look meanwhile (Media#thumbnail).
+  REPROCESSING_DELAY = 3.seconds
+
+  # A new adjustment means new derivatives for every photo, generated in the background — those of
+  # the earlier values purged as the new ones arrive, and shown until then.
   after_update_commit :reprocess_variants_later, if: :adjustment_previously_changed?
 
   # Turns one upload — blobs already sitting in the storage service — into photos, in the order
@@ -194,14 +201,22 @@ class Album < ApplicationRecord
   end
 
   # Generates every photo's derivative under the album's current adjustment, in order, skipping
-  # the ones already there. Heavy work, so it runs in a job (ReprocessAlbumVariantsJob), never in
-  # a request. A photo that can't be processed — a broken file, or one deleted meanwhile — is
-  # reported and doesn't hold back the rest of the album.
+  # the ones already there, and purges each photo's derivatives of earlier values once its new one
+  # exists (Media#purge_stale_derivatives). Heavy work, so it runs in a job
+  # (ReprocessAlbumVariantsJob), never in a request. A photo that can't be processed — a broken
+  # file, or one deleted meanwhile — is reported and doesn't hold back the rest of the album.
+  #
+  # Each photo goes by the values the album has when its turn comes: the purge reads them again,
+  # under the album's lock. So a change saved while the job runs is followed from the next photo
+  # on, instead of the rest of the album being generated under values nobody wants any more; the
+  # job enqueued by that change then only has the photos before it left to do.
   def reprocess_variants
-    media.includes(file_attachment: { blob: :variant_records }).each do |photo|
+    media.includes(Media::FILE_PRELOAD).each do |photo|
       Rails.error.handle(Vips::Error, ActiveStorage::FileNotFoundError, context: { media_id: photo.id }) do
         photo.derivative.processed
       end
+
+      photo.purge_stale_derivatives
     end
   end
 
@@ -228,11 +243,11 @@ class Album < ApplicationRecord
     saved_change_to_filter? || ADJUSTMENT_STEPS.keys.any? { |name| saved_change_to_attribute?(name) }
   end
 
-  # Hands the derivatives of the album's current adjustment to the background. Each job generates
-  # what the album asks for when it runs, so a job enqueued for values changed again since then
-  # simply finds its work done.
+  # Hands the derivatives of the album's current adjustment to the background, after
+  # REPROCESSING_DELAY. Each job generates what the album asks for when it runs, so a job enqueued
+  # for values changed again since then simply finds its work done.
   def reprocess_variants_later
-    ReprocessAlbumVariantsJob.perform_later(self)
+    ReprocessAlbumVariantsJob.set(wait: REPROCESSING_DELAY).perform_later(self)
   end
 
   # Refuses every file of an upload for the same reason, purging them all.

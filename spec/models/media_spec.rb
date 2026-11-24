@@ -395,20 +395,129 @@ RSpec.describe Media, type: :model do
         expect(Digest::MD5.base64digest(photo.file.download)).to eq(checksum)
       end
 
-      it "is the thumbnail only once generated, apart from the plain one, the original untouched" do
+      it "is the thumbnail once generated, the plain one standing in until then, the original untouched" do
         perform_enqueued_jobs(only: ActiveStorage::TransformJob) { photo }
         checksum = photo.file.blob.checksum
         album.update!(brightness: 60)
 
-        expect(Media.find(photo.id).thumbnail).to be_nil
-        expect(Media.find(photo.id).unadjusted_thumbnail).to be_present
+        waiting = Media.find(photo.id)
+        expect(waiting).not_to be_derivative_ready
+        expect(waiting.thumbnail.blob).to eq(waiting.unadjusted_thumbnail.image.blob)
 
         album.reprocess_variants
-        adjusted = Vips::Image.new_from_buffer(Media.find(photo.id).thumbnail.download, "")
+        ready = Media.find(photo.id)
+        adjusted = Vips::Image.new_from_buffer(ready.thumbnail.download, "")
         plain = Vips::Image.new_from_buffer(photo.file.variant(:grid).processed.download, "")
 
+        expect(ready).to be_derivative_ready
         expect(adjusted.avg).to be > plain.avg + 10
         expect(Digest::MD5.base64digest(photo.file.download)).to eq(checksum)
+      end
+    end
+
+    describe "#thumbnail" do
+      let(:photo) { create(:media, album:) }
+
+      it "is nothing while the photo has no derivative at all" do
+        expect(photo.thumbnail).to be_nil
+        expect(photo).not_to be_derivative_ready
+      end
+
+      it "is the file of the derivative itself, which only serves what is stored, never the variant" do
+        derivative = photo.file.variant(:grid).processed
+
+        expect(photo.reload.thumbnail).to be_a(ActiveStorage::Attached::One)
+        expect(photo.thumbnail.blob).to eq(derivative.image.blob)
+        expect(photo.thumbnail.blob).not_to eq(photo.file.blob)
+      end
+
+      it "stands in with the look the album had before, the most recent one, while the new one is generated" do
+        photo.file.variant(:grid).processed
+        album.update!(brightness: 20)
+        first = photo.reload.derivative.processed
+        album.update!(brightness: 40)
+        second = photo.reload.derivative.processed
+        album.update!(brightness: 60)
+
+        waiting = Media.find(photo.id)
+        expect(waiting).not_to be_derivative_ready
+        expect(waiting.thumbnail.blob).to eq(second.image.blob)
+        expect(waiting.thumbnail.blob).not_to eq(first.image.blob)
+      end
+
+      it "costs no query once the photo's variant records are loaded" do
+        photo.file.variant(:grid).processed
+        album.update!(contrast: 30)
+        loaded = album.media.includes(Media::FILE_PRELOAD).to_a.first
+        queries = 0
+        counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+          loaded.thumbnail
+          loaded.derivative_ready?
+        end
+
+        expect(queries).to eq(0)
+      end
+    end
+
+    describe "#purge_stale_derivatives" do
+      let(:photo) { create(:media, album:) }
+      let(:grid_digest) { photo.file.variant(:grid).variation.digest }
+
+      def digests(photo)
+        ActiveStorage::VariantRecord.where(blob_id: photo.file.blob_id).pluck(:variation_digest)
+      end
+
+      it "removes the derivatives of earlier values, and their files, keeping :grid and the current one" do
+        photo.file.variant(:grid).processed
+        album.update!(saturation: 50)
+        stale = photo.reload.derivative.processed.image.blob
+        album.update!(saturation: -50)
+        current = photo.reload.derivative.processed
+
+        perform_enqueued_jobs { photo.purge_stale_derivatives }
+
+        expect(digests(photo)).to contain_exactly(grid_digest, current.variation.digest)
+        expect(ActiveStorage::Blob.exists?(stale.id)).to be(false)
+        expect(stale.service.exist?(stale.key)).to be(false)
+      end
+
+      it "keeps everything while the current derivative doesn't exist yet, the earlier look still on screen" do
+        photo.file.variant(:grid).processed
+        album.update!(saturation: 50)
+        earlier = photo.reload.derivative.processed
+        album.update!(saturation: -50)
+
+        expect { perform_enqueued_jobs { photo.reload.purge_stale_derivatives } }.not_to change { digests(photo).sort }
+        shown = Media.find(photo.id).thumbnail.blob
+        expect(shown).to eq(earlier.image.blob)
+        expect(shown.service.exist?(shown.key)).to be(true)
+      end
+
+      it "goes by the values the album has now, never purging the derivative a change saved meanwhile asks for" do
+        photo.file.variant(:grid).processed
+        album.update!(contrast: 20)
+        wanted = photo.reload.derivative.processed
+        album.update!(contrast: 70)
+        photo.reload.derivative.processed
+        # The person went back to the earlier values while the job generated these.
+        Album.where(id: album.id).update_all(contrast: 20)
+
+        photo.purge_stale_derivatives
+
+        expect(digests(photo)).to contain_exactly(grid_digest, wanted.variation.digest)
+      end
+
+      it "leaves only :grid once the album is back to neutral" do
+        photo.file.variant(:grid).processed
+        album.update!(brightness: -30)
+        photo.reload.derivative.processed
+        album.update!(brightness: 0)
+
+        photo.reload.purge_stale_derivatives
+
+        expect(digests(photo)).to eq([ grid_digest ])
       end
     end
 

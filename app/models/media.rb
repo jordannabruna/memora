@@ -77,12 +77,31 @@ class Media < ApplicationRecord
     Rational(width, height) if width.to_i.positive? && height.to_i.positive?
   end
 
-  # The derivative to show, or nil while the background job hasn't generated it yet. Screens ask
-  # for this instead of the variant itself: linking to a variant that doesn't exist makes the web
-  # process generate it on the spot, and a few phone photos at once are more than the server's
-  # memory holds.
+  # The image to show for the photo: its derivative under the album's current adjustment once the
+  # background job has generated it and, until then, the most recent one generated before it — the
+  # look the photo had a moment ago, rather than a placeholder (sc-243). nil only while the photo
+  # has no derivative at all, just uploaded. Reads the variant records screens eager-load
+  # (FILE_PRELOAD), so it costs no query per photo.
+  #
+  # The derivative's own file, never the variant: a variant's address makes the web process
+  # generate it on the spot when it doesn't exist, and a few phone photos at once are more than the
+  # server's memory holds. The derivatives of earlier adjustments are purged as the new ones arrive
+  # (#purge_stale_derivatives), so a page rendered before — one Turbo restores when going back —
+  # would generate them again, in the request, and leave them billed in the bucket. The file's
+  # address only ever serves what is stored, and doesn't carry the original's id either.
   def thumbnail
-    generated(derivative) if file.attached?
+    return unless file.attached?
+
+    derivatives = generated_derivatives
+    current = derivative.variation.digest
+
+    (derivatives.find { |record| record.variation_digest == current } || derivatives.max_by(&:id))&.image
+  end
+
+  # Whether the derivative under the album's current adjustment has been generated. While it
+  # hasn't, the thumbnail is an earlier look of the photo, or there is none yet.
+  def derivative_ready?
+    file.attached? && generated(derivative).present?
   end
 
   # The photo's derivative as it was uploaded, without the album's adjustment, or nil until
@@ -100,6 +119,26 @@ class Media < ApplicationRecord
   def derivative
     adjustment = album.adjustment
     file.variant(adjustment ? GRID_TRANSFORMATIONS.merge(adjust: adjustment) : :grid)
+  end
+
+  # Removes the derivatives of the album's earlier adjustments, and their files from the bucket:
+  # once the adjustment changes no screen reaches them, and the sweep of unattached blobs never
+  # sees them, since each is attached to its variant record. Keeps :grid — the photo as uploaded,
+  # where the editor's preview starts, and what a neutral album shows — and the derivative the
+  # album's adjustment asks for. Called by the background job once it has generated that one.
+  #
+  # Nothing goes while the current derivative doesn't exist: the most recent earlier one is what
+  # the screens show meanwhile (#thumbnail). The album is locked, and its values read again, while
+  # deciding and deleting, so an adjustment saved meanwhile — which waits for the lock — can't
+  # have the derivative it needs purged on the strength of the values it replaced.
+  def purge_stale_derivatives
+    album.with_lock do
+      records = file.blob.variant_records.reload
+      next unless generated(derivative)
+
+      keep = [ derivative.variation.digest, file.variant(:grid).variation.digest ]
+      file.blob.variant_records.destroy(*records.reject { |record| keep.include?(record.variation_digest) })
+    end
   end
 
   # Trades places with another photo of the same album — tap the photo to move, then the place it
@@ -152,6 +191,12 @@ class Media < ApplicationRecord
   # The variant, if it has been generated already.
   def generated(variant)
     variant if variant.image&.attached?
+  end
+
+  # The photo's derivatives already generated — every variant of its file is one: :grid and one per
+  # set of adjustment values — as variant records, whose ids follow the order they were generated in.
+  def generated_derivatives
+    file.blob.variant_records.select { |record| record.image.attached? }
   end
 
   # Photos line up in the order they were uploaded, until moved on the album editor.
