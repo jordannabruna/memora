@@ -134,11 +134,15 @@ RSpec.describe User, type: :model do
     let(:photo_file) { -> { Rack::Test::UploadedFile.new(file_fixture("photo.jpg"), "image/jpeg") } }
 
     # An account with something of every kind that holds a row or a file: a memory with a photo
-    # and its derivative, a category, an export with its package, and the avatar with its own.
+    # and its derivative, stickers on the album and on the photo, a category, an export with its
+    # package, and the avatar with its own.
     def account_with_everything
       create(:user, :pending_deletion).tap do |user|
         memory = create(:memory, user:, category: create(:category, user:))
-        create(:media, album: memory.album, file: photo_file.call).file.variant(:grid).processed
+        photo = create(:media, album: memory.album, file: photo_file.call)
+        photo.file.variant(:grid).processed
+        create(:sticker, album: memory.album)
+        create(:sticker, media: photo)
         create(:memory, user:) # without photos
         create(:export, user:, status: :completed, expires_at: 1.day.from_now)
           .package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
@@ -151,7 +155,8 @@ RSpec.describe User, type: :model do
     def residue
       {
         users: User.count, memories: Memory.count, albums: Album.count, media: Media.count,
-        categories: Category.count, exports: Export.count, attachments: ActiveStorage::Attachment.count,
+        stickers: Sticker.count, categories: Category.count, exports: Export.count,
+        attachments: ActiveStorage::Attachment.count,
         variant_records: ActiveStorage::VariantRecord.count, blobs: ActiveStorage::Blob.count
       }
     end

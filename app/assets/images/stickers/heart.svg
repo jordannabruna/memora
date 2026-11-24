@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "heart": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M64 106C40 91 16 73 16 49C16 33 28 22 42 22C52 22 60 28 64 36C68 28 76 22 86 22C100 22 112 33 112 49C112 73 88 91 64 106Z"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M64 106C40 91 16 73 16 49C16 33 28 22 42 22C52 22 60 28 64 36C68 28 76 22 86 22C100 22 112 33 112 49C112 73 88 91 64 106Z"/></g>
+  <path d="M64 106C40 91 16 73 16 49C16 33 28 22 42 22C52 22 60 28 64 36C68 28 76 22 86 22C100 22 112 33 112 49C112 73 88 91 64 106Z" fill="#E0897A"/>
+  <path d="M64 106C40 91 16 73 16 49C16 45 17 41 18 38C24 62 44 80 64 92C84 80 104 62 110 38C111 41 112 45 112 49C112 73 88 91 64 106Z" fill="#C96050" opacity=".35"/>
+  <path d="M29 47C29 39 35 33 42 33" fill="none" stroke="#FAE8E4" stroke-width="6" stroke-linecap="round"/>
+</svg>

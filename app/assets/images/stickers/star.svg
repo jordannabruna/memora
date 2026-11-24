@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "star": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M64 16L77.5 49.4L113.5 51.9L85.9 75.1L94.6 110.1L64 91L33.4 110.1L42.1 75.1L14.5 51.9L50.5 49.4Z"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M64 16L77.5 49.4L113.5 51.9L85.9 75.1L94.6 110.1L64 91L33.4 110.1L42.1 75.1L14.5 51.9L50.5 49.4Z"/></g>
+  <path d="M64 16L77.5 49.4L113.5 51.9L85.9 75.1L94.6 110.1L64 91L33.4 110.1L42.1 75.1L14.5 51.9L50.5 49.4Z" fill="#E8A83C" stroke="#E8A83C" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M64 38L71.6 57.5L92.5 58.7L76.4 72L81.6 92.3L64 81L46.4 92.3L51.6 72L35.5 58.7L56.4 57.5Z" fill="#F7CE88" stroke="#F7CE88" stroke-width="3" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "music_note": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="40" cy="92" rx="15" ry="11" transform="rotate(-20 40 92)"/><ellipse cx="86" cy="82" rx="15" ry="11" transform="rotate(-20 86 82)"/><path d="M51 90V42M98 80V30" fill="none" stroke-width="19"/><path d="M48 35L101 22L101 38L48 51Z"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="40" cy="92" rx="15" ry="11" transform="rotate(-20 40 92)"/><ellipse cx="86" cy="82" rx="15" ry="11" transform="rotate(-20 86 82)"/><path d="M51 90V42M98 80V30" fill="none" stroke-width="19"/><path d="M48 35L101 22L101 38L48 51Z"/></g>
+  <g fill="#4A3728"><ellipse cx="40" cy="92" rx="15" ry="11" transform="rotate(-20 40 92)"/><ellipse cx="86" cy="82" rx="15" ry="11" transform="rotate(-20 86 82)"/></g>
+  <path d="M51 90V42M98 80V30" fill="none" stroke="#4A3728" stroke-width="7" stroke-linecap="round"/>
+  <path d="M48 35L101 22L101 38L48 51Z" fill="#4A3728" stroke="#4A3728" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 90C33 86 36 84 40 83" fill="none" stroke="#6B5744" stroke-width="4" stroke-linecap="round"/>
+  <path d="M78 80C79 76 82 74 86 73" fill="none" stroke="#6B5744" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_23_175315) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_120000) do
     t.index ["user_id"], name: "index_memories_on_user_id"
   end
 
+  create_table "stickers", force: :cascade do |t|
+    t.bigint "album_id"
+    t.bigint "media_id"
+    t.string "catalog_key", null: false
+    t.string "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["album_id", "position"], name: "index_stickers_on_album_id_and_position_album_level", unique: true, where: "(media_id IS NULL)"
+    t.index ["album_id"], name: "index_stickers_on_album_id"
+    t.index ["media_id", "position"], name: "index_stickers_on_media_id_and_position", unique: true, where: "(media_id IS NOT NULL)"
+    t.check_constraint "album_id IS NOT NULL OR media_id IS NOT NULL", name: "stickers_have_an_owner"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "avatar_url"
     t.datetime "created_at", null: false
@@ -119,4 +132,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_120000) do
   add_foreign_key "media", "albums"
   add_foreign_key "memories", "categories", on_delete: :nullify
   add_foreign_key "memories", "users"
+  add_foreign_key "stickers", "albums"
+  add_foreign_key "stickers", "media"
 end

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "flower": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><circle cx="64" cy="40" r="20"/><circle cx="88.7" cy="58" r="20"/><circle cx="79.3" cy="87" r="20"/><circle cx="48.7" cy="87" r="20"/><circle cx="39.3" cy="58" r="20"/><circle cx="64" cy="66" r="16"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><circle cx="64" cy="40" r="20"/><circle cx="88.7" cy="58" r="20"/><circle cx="79.3" cy="87" r="20"/><circle cx="48.7" cy="87" r="20"/><circle cx="39.3" cy="58" r="20"/><circle cx="64" cy="66" r="16"/></g>
+  <g fill="#E0897A"><circle cx="64" cy="40" r="20"/><circle cx="88.7" cy="58" r="20"/><circle cx="79.3" cy="87" r="20"/><circle cx="48.7" cy="87" r="20"/><circle cx="39.3" cy="58" r="20"/></g>
+  <g fill="#F0C4BB"><circle cx="64" cy="37.9" r="12"/><circle cx="90.7" cy="57.3" r="12"/><circle cx="80.5" cy="88.7" r="12"/><circle cx="47.5" cy="88.7" r="12"/><circle cx="37.3" cy="57.3" r="12"/></g>
+  <circle cx="64" cy="66" r="15" fill="#E8A83C"/>
+  <circle cx="64" cy="66" r="8" fill="#F7CE88"/>
+</svg>

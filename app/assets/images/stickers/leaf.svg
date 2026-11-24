@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "leaf": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M30 98C24 60 50 28 104 24C106 70 78 100 30 98Z"/><path d="M32 96L18 110" fill="none" stroke-width="18"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M30 98C24 60 50 28 104 24C106 70 78 100 30 98Z"/><path d="M32 96L18 110" fill="none" stroke-width="18"/></g>
+  <path d="M32 96L18 110" fill="none" stroke="#4E7458" stroke-width="6" stroke-linecap="round"/>
+  <path d="M30 98C24 60 50 28 104 24C106 70 78 100 30 98Z" fill="#6E957A"/>
+  <path d="M30 98C24 60 50 28 104 24C70 40 46 64 30 98Z" fill="#4E7458" opacity=".35"/>
+  <path d="M34 94C52 70 70 50 96 32M50 74L48 56M50 74L66 74M64 58L63 44M64 58L80 57" fill="none" stroke="#DCE9DE" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
