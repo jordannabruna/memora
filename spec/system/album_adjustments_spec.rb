@@ -67,6 +67,53 @@ RSpec.describe "Album adjustments", type: :system do
     expect(memory.album.reload).not_to be_adjusted
   end
 
+  it "previews a preset on the sliders, unmarks it once one moves, and applies its tone with libvips" do
+    visit edit_memory_album_path(memory)
+    plain_src = tile_image[:src]
+    look = "[data-album-adjustments-target=look]"
+    expect(page).to have_css(look, text: "Original")
+
+    find("label", text: "Vívido").click
+
+    expect(page).to have_css(look, text: "Vívido")
+    expect(page).to have_checked_field("Vívido", visible: :all)
+    expect(page).to have_css("output[for=album_contrast]", text: "+20")
+    expect(page).to have_css("output[for=album_saturation]", text: "+40")
+    expect(tile_image[:style]).to include("brightness(1) contrast(1.1) saturate(1.4)")
+    expect(memory.album.reload).not_to be_adjusted
+
+    find("#album_brightness").set(10)
+
+    expect(page).to have_css(look, text: "Personalizado")
+    expect(page).to have_no_checked_field("Vívido", visible: :all)
+
+    find("label", text: "Sépia").click
+
+    expect(page).to have_css(look, text: "Sépia")
+    expect(page).to have_css("output[for=album_brightness]", text: "0")
+    expect(tile_image[:style]).to include("sepia(1) brightness(1) contrast(1) saturate(1)")
+
+    click_button "Aplicar"
+
+    expect(page).to have_text("Preparando foto…")
+    expect(memory.album.reload).to be_filter_sepia
+
+    perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)
+
+    expect(page).to have_css("turbo-frame#media_#{photo.id} img", wait: 10)
+    expect(tile_image[:style].to_s).not_to include("filter")
+    expect(tile_image[:src]).not_to eq(plain_src)
+    expect(page).to have_css(look, text: "Sépia")
+    expect(page).to have_checked_field("Sépia", visible: :all)
+
+    click_button "Restaurar original"
+
+    expect(page).to have_css(look, text: "Original")
+    expect(page).to have_no_checked_field("Sépia", visible: :all)
+    expect(tile_image[:src]).to eq(plain_src)
+    expect(memory.album.reload).not_to be_adjusted
+  end
+
   it "previews an adjusted album from the photo as uploaded, and takes the preview back off" do
     memory.album.update!(saturation: -100)
     perform_enqueued_jobs(only: ReprocessAlbumVariantsJob)

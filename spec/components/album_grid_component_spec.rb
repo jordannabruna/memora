@@ -43,4 +43,60 @@ RSpec.describe AlbumGridComponent, type: :component do
     render_inline(described_class.new(memory:))
     expect(page).to have_no_css("li a, li form")
   end
+
+  it "keeps the delete button clear of every sticker slot, above the album's own stickers" do
+    render_inline(described_class.new(memory:, deletable: true))
+
+    expect(page.find_button("Excluir a foto 1").ancestor("form")[:class]).to include("top-0 left-1/2 -translate-x-1/2 z-[1]")
+  end
+
+  describe "stickers" do
+    let(:photos) { memory.album.media }
+
+    before do
+      photos.second.stickers.create!(catalog_key: "heart", position: :top_right)
+      memory.album.own_stickers.create!(catalog_key: "star", position: :center)
+    end
+
+    it "draws each photo's stickers on its own tile, outside the frame that refreshes, and the album's over the grid" do
+      render_inline(described_class.new(memory: memory.reload))
+
+      tile = page.find("turbo-frame#media_#{photos.second.id}").ancestor("li")
+      expect(tile).to have_css("> div img[alt=Coração]")
+      expect(page).to have_no_css("turbo-frame img[alt=Coração]")
+      expect(page).to have_css("ul + div img[alt=Estrela]")
+      expect(page).to have_css("img[alt=Coração]", count: 1)
+    end
+
+    it "keeps a photo's stickers on its tile whatever the layout" do
+      %w[two_columns highlight_mosaic single_strip].each do |layout|
+        memory.album.update!(layout:)
+
+        render_inline(described_class.new(memory: memory.reload))
+
+        expect(page.find("turbo-frame#media_#{photos.second.id}").ancestor("li")).to have_css("img[alt=Coração]")
+      end
+    end
+
+    it "turns the photos' slots into targets in sticker mode, the album's own faded" do
+      mode = StickerMode.from_params(memory.reload.album, stickers: "photos")
+
+      render_inline(described_class.new(memory:, sticker_mode: mode))
+
+      expect(page).to have_css("li a[aria-label^='Colar adesivo']", count: 14)
+      expect(page).to have_css("li a[aria-label^='Coração no canto superior direito da foto 2']")
+      expect(page).to have_css("ul + div.opacity-40 img[alt=Estrela]")
+    end
+
+    it "turns the album's own slots into targets in sticker mode on the album, the photos' faded" do
+      mode = StickerMode.from_params(memory.reload.album, stickers: "album")
+
+      render_inline(described_class.new(memory:, sticker_mode: mode))
+
+      expect(page).to have_no_css("li a")
+      expect(page).to have_css("li div.opacity-40 img[alt=Coração]")
+      expect(page).to have_css("ul + div a", count: 5)
+      expect(page).to have_css("ul + div a[aria-label^='Estrela no centro do álbum']")
+    end
+  end
 end

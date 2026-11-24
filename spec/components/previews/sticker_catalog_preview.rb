@@ -1,5 +1,5 @@
-# The app's sticker catalog (StickerCatalog): every image with its label and key. There is no
-# sticker component yet — this is where the drawings themselves can be reviewed.
+# The app's sticker catalog (StickerCatalog): every image with its label and key — where the
+# drawings themselves can be reviewed. Stuck on photos, they are StickerLayerComponent's.
 class StickerCatalogPreview < ViewComponent::Preview
   # Every sticker, each over a light and a dark backdrop: a sticker sits on photos of any tone.
   def catalog

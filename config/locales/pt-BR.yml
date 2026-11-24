@@ -42,6 +42,10 @@ pt-BR:
               too_large: "tem mais de 15 MB"
               too_many_pixels: "tem mais de %{count} megapixels, o máximo para PNG. Salve em JPEG para enviar"
               too_many: "o limite é de %{count} fotos por envio"
+        sticker:
+          attributes:
+            position:
+              taken: "já tem um adesivo"
     attributes:
       memory:
         title: "Título"
@@ -54,11 +58,16 @@ pt-BR:
         name: "Nome"
         color: "Cor"
       album:
+        filter: "Filtro"
         brightness: "Brilho"
         contrast: "Contraste"
         saturation: "Saturação"
       media:
         file: "Arquivo"
+      sticker:
+        catalog_key: "Adesivo"
+        position: "Esse lugar"
+        media: "Foto"
       user:
         name: "Nome"
         email: "Email"
@@ -84,6 +93,14 @@ pt-BR:
     music_note: "Nota musical"
     camera: "Câmera"
     paper_plane: "Avião de papel"
+  # Where a sticker sits on its photo or on the album (Sticker#position), as the album editor names
+  # each slot — to screen readers, and over the catalog offered for it.
+  sticker_slots:
+    top_left: "canto superior esquerdo"
+    top_right: "canto superior direito"
+    bottom_left: "canto inferior esquerdo"
+    bottom_right: "canto inferior direito"
+    center: "centro"
   media:
     create:
       added:

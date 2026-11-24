@@ -4,9 +4,11 @@
 # through Current.user.memories, so another person's memory or photo answers 404 — and so does a
 # photo of another album, even through the person's own memory.
 class PositionsController < ApplicationController
+  include AlbumCuration
+
   # Moves the photo and goes back to the editor, out of selection mode. The forms ask Turbo for a
   # replace visit, which on the same page morphs it in place and keeps the scroll where the person
-  # was (albums/edit); without Turbo, an ordinary redirect.
+  # was (albums/edit); without Turbo, an ordinary redirect. A move can be the album's first curation.
   def update
     memory = Current.user.memories.find(params[:memory_id])
     photo = memory.album.media.find(params[:media_id])
@@ -16,6 +18,7 @@ class PositionsController < ApplicationController
     when "end" then photo.move_to_end
     else photo.swap_with(memory.album.media.find(params.expect(:swap_with)))
     end
+    report_curation(memory.album, "order")
 
     redirect_to edit_memory_album_path(memory), status: :see_other
   end

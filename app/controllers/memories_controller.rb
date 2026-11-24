@@ -56,13 +56,14 @@ class MemoriesController < ApplicationController
   end
 
   # The detail screen: the memory's data and its album, empty or not. Photos come with their
-  # files and already-generated variants in the same load, so the grid costs no query per photo.
+  # files, already-generated variants and stickers in the same load, so the grid costs no query
+  # per photo.
   #
   # Reports memory_revisited, the signal that the product keeps its promise: coming back, not
   # creating. Landing here from the app's own redirects — right after saving the memory or adding
   # photos, which always carry a flash message — is the same visit continuing, not a return.
   def show
-    @memory = Current.user.memories.includes(album: [ { media: Media::FILE_PRELOAD }, { cover: Media::FILE_PRELOAD } ])
+    @memory = Current.user.memories.includes(album: [ *Album::GRID_PRELOAD, { cover: Media::FILE_PRELOAD } ])
       .find(params[:id])
 
     Analytics.capture(Current.user, "memory_revisited") if flash.empty?

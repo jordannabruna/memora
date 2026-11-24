@@ -13,4 +13,12 @@ class AlbumAdjustmentsComponentPreview < ViewComponent::Preview
   def adjusted
     default(brightness: 25, contrast: -10, saturation: 40)
   end
+
+  # An album with a preset applied: its chip marked, the sliders at its values.
+  # @param preset select { choices: [black_and_white, sepia, vivid, soft] }
+  def with_preset(preset: "sepia")
+    memory = Memory.new(id: 1, title: "Viagem a Pirenópolis")
+    album = memory.build_album.tap { |built| built.apply_preset(preset) }
+    render(AlbumAdjustmentsComponent.new(album:, memory:))
+  end
 end

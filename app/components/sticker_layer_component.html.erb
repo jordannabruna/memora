@@ -1,0 +1,7 @@
+<div class="<%= layer_classes %>">
+  <% stickers.each do |sticker, entry| %>
+    <span class="<%= slot_classes(sticker) %>">
+      <%= image_tag entry.asset_path, alt: entry.label, draggable: false, class: StickerLayerComponent::IMAGE %>
+    </span>
+  <% end %>
+</div>

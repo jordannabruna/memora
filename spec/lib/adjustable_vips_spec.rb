@@ -6,8 +6,8 @@ RSpec.describe AdjustableVips do
     Vips::Image.new_from_array([ colors.flatten ]).cast(:uchar).bandfold(factor: 3).copy(interpretation: :srgb)
   end
 
-  def adjust(image, brightness: 1, contrast: 1, saturation: 1)
-    described_class::Processor.new(image).adjust(brightness:, contrast:, saturation:)
+  def adjust(image, brightness: 1, contrast: 1, saturation: 1, **tone)
+    described_class::Processor.new(image).adjust(brightness:, contrast:, saturation:, **tone)
   end
 
   def values(image)
@@ -46,6 +46,29 @@ RSpec.describe AdjustableVips do
 
     vivid = values(adjust(pixels([ 200, 100, 50 ]), saturation: 1.5)).first
     expect(vivid.max - vivid.min).to be > 150
+  end
+
+  it "tones the photo with the sepia matrix of the Filter Effects spec, as CSS sepia() does" do
+    # 0.393·200 + 0.769·100 + 0.189·50, 0.349·200 + 0.686·100 + 0.168·50, 0.272·200 + 0.534·100 + 0.131·50
+    expect(values(adjust(pixels([ 200, 100, 50 ]), sepia: 1))).to eq([ [ 165, 147, 114 ] ])
+    # Red and green rows add up to more than 1: a light grey warms up and clips, as in the browser.
+    expect(values(adjust(pixels([ 240, 240, 240 ]), sepia: 1))).to eq([ [ 255, 255, 225 ] ])
+    # Half the amount is halfway between the photo and the full tone.
+    expect(values(adjust(pixels([ 200, 100, 50 ]), sepia: 0.5))).to eq([ [ 182, 123, 82 ] ])
+  end
+
+  it "changes nothing without a tone, the default" do
+    expect(adjust(photo, sepia: 0).to_a).to eq(photo.to_a)
+  end
+
+  it "tones before the adjustments, so the saturation makes the sepia fainter or deeper" do
+    toned = values(adjust(pixels([ 200, 100, 50 ]), sepia: 1)).first
+    faded = values(adjust(pixels([ 200, 100, 50 ]), sepia: 1, saturation: 0)).first
+
+    # Saturation 0 turns the toned pixel into its own grey, not the sepia of a grey pixel.
+    expect(faded.uniq.size).to eq(1)
+    expect(faded.first).to eq((0.213 * toned[0] + 0.715 * toned[1] + 0.072 * toned[2]).round)
+    expect(values(adjust(pixels([ 200, 100, 50 ]), sepia: 1, brightness: 0.6))).to eq([ [ 99, 88, 68 ] ])
   end
 
   it "clips at black and white after each step, like the browser" do

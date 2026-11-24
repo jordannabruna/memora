@@ -1,0 +1,9 @@
+<%# A grid stand-in as wide as a 375px screen gives it, inside the screen's gutter. %>
+<div class="p-5">
+  <div class="relative grid grid-cols-2 gap-1.5" style="width: 335px">
+    <% 4.times do %>
+      <div class="aspect-square rounded-lg bg-[#D9C9A8]"></div>
+    <% end %>
+    <%= render(StickerLayerComponent.new(stickers:, scale: :album)) %>
+  </div>
+</div>
