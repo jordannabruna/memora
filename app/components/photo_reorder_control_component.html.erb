@@ -1,0 +1,39 @@
+<%# Every link and form asks Turbo for a replace visit to the editor itself, which morphs the page in
+    place and keeps the scroll (albums/edit). %>
+<% case action %>
+<% when :release %>
+  <%# Tinted and framed in amber with a white line inside, and the badge outlined in white, so the
+      mark shows on any photo — an amber one included. %>
+  <%= link_to release_path,
+        class: "absolute inset-0 rounded-lg bg-[#1C1410]/25 ring-4 ring-inset ring-primary outline-none focus-visible:ring-[6px]",
+        aria: { current: true }, data: { turbo_action: "replace" } do %>
+    <span class="absolute inset-1 rounded-[5px] ring-2 ring-inset ring-white" aria-hidden="true"></span>
+    <span class="absolute top-2 left-2 w-7 h-7 rounded-full bg-primary ring-2 ring-white shadow-sm flex items-center justify-center">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </span>
+    <span class="sr-only">Foto <%= @photo.position %> selecionada. Toque de novo para desmarcar</span>
+  <% end %>
+<% when :swap %>
+  <%= button_to swap_path, method: :patch, params: { swap_with: @photo.id },
+        form_class: "absolute inset-0",
+        class: "w-full h-full outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-primary",
+        form: { data: { turbo_action: "replace" } } do %>
+    <span class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-[#1C1410]/55 backdrop-blur-sm flex items-center justify-center">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 014-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 01-4 4H3"></path>
+      </svg>
+    </span>
+    <span class="sr-only">Trocar de lugar com a foto <%= @photo.position %></span>
+  <% end %>
+<% else %>
+  <%= link_to select_path,
+        class: "absolute inset-0 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-primary",
+        data: { turbo_action: "replace" } do %>
+    <span class="sr-only">Mover a foto <%= @photo.position %></span>
+  <% end %>
+<% end %>

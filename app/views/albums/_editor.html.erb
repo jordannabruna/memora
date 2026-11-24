@@ -1,7 +1,7 @@
 <%# The part of the album editor that changes with each choice: the layouts, the current one
-    marked, the adjustments, and the photos laid out under it. Replaced as a whole after a choice
-    (update). The adjustments sit above the photos, so the first ones stay in sight while a slider
-    previews on them. %>
+    marked, the adjustments, and the photos laid out under it, with the photo picked to be moved
+    (selected), if any. Replaced as a whole after a choice (update). The adjustments sit above the
+    photos, so the first ones stay in sight while a slider previews on them. %>
 <div id="album-editor" class="flex flex-col gap-6">
   <section aria-labelledby="layout-heading" class="flex flex-col gap-2.5">
     <h2 id="layout-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">Arranjo</h2>
@@ -18,7 +18,7 @@
       Fotos (<%= album.media.size %>)
     </h2>
     <% if album.media.any? %>
-      <%= render(AlbumGridComponent.new(memory:)) %>
+      <%= render(PhotoReorderComponent.new(memory:, selected: local_assigns[:selected])) %>
     <% else %>
       <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
         O álbum ainda não tem fotos. Adicione na tela da memória para ver como cada arranjo fica.

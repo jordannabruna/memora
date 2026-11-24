@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Memora sticker "paper_plane": original artwork in the palette of docs/design/colors_and_type.css. -->
+  <g opacity=".14" transform="translate(0 3)">
+    <g fill="#1C1410" stroke="#1C1410" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M112 18L14 58L48 72Z"/><path d="M112 18L48 72L88 100Z"/><path d="M48 72L58 108L72 86Z"/></g>
+  </g>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M112 18L14 58L48 72Z"/><path d="M112 18L48 72L88 100Z"/><path d="M48 72L58 108L72 86Z"/></g>
+  <path d="M48 72L58 108L72 86Z" fill="#4E7458" stroke="#4E7458" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M112 18L48 72L88 100Z" fill="#6E957A" stroke="#6E957A" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M112 18L14 58L48 72Z" fill="#B4CEB8" stroke="#B4CEB8" stroke-width="3" stroke-linejoin="round"/>
+</svg>

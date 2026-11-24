@@ -1,0 +1,19 @@
+<%# A sticker always sits over a photo; a light and a dark backdrop stand in for one. %>
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-4 p-4">
+  <% entries.each do |entry| %>
+    <figure class="flex flex-col items-center gap-2">
+      <div class="flex gap-2">
+        <div class="p-3 rounded-xl bg-[#E8DCC4]">
+          <%= image_tag entry.asset_path, alt: entry.label, width: 56, height: 56 %>
+        </div>
+        <div class="p-3 rounded-xl bg-[#4A3C30]">
+          <%= image_tag entry.asset_path, alt: "", width: 56, height: 56 %>
+        </div>
+      </div>
+      <figcaption class="text-sm text-center">
+        <%= entry.label %>
+        <code class="block text-xs opacity-60"><%= entry.key %></code>
+      </figcaption>
+    </figure>
+  <% end %>
+</div>

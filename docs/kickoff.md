@@ -203,6 +203,13 @@ Pertence ao `Album`, não à `Memory`.
 
 **Não é polimórfico.** Um adesivo pode ser do álbum, da mídia ou dos dois ao mesmo tempo; associação polimórfica só admite um dono. São duas referências opcionais com validação de que ao menos uma esteja presente.
 
+Modelado na sc-249:
+
+- **Só `album_id`** é adesivo do próprio álbum, nos cantos ou no centro dele. **Com `media_id`** é adesivo daquela foto, e o `album_id` vem da foto quando não é informado — então `album.stickers` traz tudo o que está colado no álbum numa consulta só, e `Sticker.album_level` separa os do próprio álbum. Foto de outro álbum é recusada. Um check no banco (`stickers_have_an_owner`) recusa adesivo sem nenhuma das duas referências
+- **Um adesivo por slot**, já que empilhamento está fora: índice único parcial por (`media_id`, `position`) e, entre os adesivos do próprio álbum, por (`album_id`, `position`), com a validação correspondente no model. A posição é relativa à foto ou ao álbum, nunca coordenada da tela: trocar o arranjo da grade não desloca nenhum adesivo
+- **Catálogo** em `StickerCatalog`: SVGs desenhados para o Memora, versionados em `app/assets/images/stickers` e identificados pela chave, com o rótulo no locale (`sticker_catalog.<chave>`). O adesivo guarda a chave, nunca arquivo. Uma chave publicada não é renomeada nem removida, porque há adesivos salvos apontando para ela
+- `Album` e `Media` têm `has_many :stickers, dependent: :destroy`. O adesivo não tem arquivo hoje, mas um adesivo enviado pelo usuário teria, e só `destroy` o purgaria — com `delete_all` o arquivo ficaria no bucket sem ninguém perceber. Excluir o adesivo não toca na foto
+
 ### `Export`
 
 `user_id`, `status` (enum `ExportStatus`: `requested`, `processing`, `completed`, `failed`), `expires_at`, `package` (Active Storage). Método: `#expired?`.
@@ -336,7 +343,7 @@ Registradas para não serem "corrigidas" por engano. O diagrama vigente (`docs/d
 ## 16. Pontos em aberto
 
 1. ~~**Disco efêmero do Render no plano gratuito.**~~ Decidido na sc-276, com medição em produção em 2026-11-15: 75,5 GB livres em `/tmp` (disco do host, compartilhado e não garantido) e 512 MB de memória. O zip é montado num arquivo temporário local, um original por vez escrito em pedaços, enviado ao S3 ao final e apagado em seguida. Streaming direto para o S3 sem passar pelo disco fica como trabalho futuro para acervos grandes; a montagem fica num PORO que só recebe onde escrever, para a troca não mexer em estados, job ou tela
-2. **Slot `center` do adesivo.** O diagrama inclui `center` em `StickerSlot`; os epics falam só em cantos da foto e do álbum. Confirmar na sc-249
+2. ~~**Slot `center` do adesivo.**~~ Decidido na sc-249: `center` fica, ao lado dos quatro cantos — a story da modelagem lista o centro entre as posições e o diagrama já o tinha em `StickerSlot`. Vale para a foto e para o próprio álbum, e cada slot comporta um adesivo só
 3. ~~**Valores neutros dos ajustes.**~~ Decidido na sc-232: inteiros de `-100` a `100`, com `0` neutro (`Album::ADJUSTMENT_RANGE`), validados no model. Cada passo muda o fator da operação no vips (`Album::ADJUSTMENT_STEPS`): nos extremos, brilho e contraste vão de metade a uma vez e meia, e saturação vai do preto e branco ao dobro. A conta é a de `brightness()`, `contrast()` e `saturate()` do CSS, então a pré-via no navegador usa esses filtros com os mesmos números e fica a um ou dois níveis de cor do que o vips gera. Com os três em `0` a derivada é exatamente a `:grid` que toda foto já tem; cada combinação de valores é uma variant própria, e o original nunca muda
 4. **Lookbook em produção.** Decidido: também deve rodar em produção, restrito a usuários internos — mas isso depende de autenticação, que ainda não existe (Epic 66). Até lá, o Lookbook fica só em desenvolvimento (sc-23). Revisitar o gate quando sc-81 (login) landar; o plano anterior de lista de e-mails pode virar um allowlist checado contra `Current.user.email`
 5. ~~**Duração da janela de arrependimento e do link de exportação.**~~ Decidido: o pacote fica disponível por 7 dias depois de pronto (sc-287, `Export::AVAILABLE_FOR`) e a conta é apagada 30 dias depois do pedido (sc-300, `User::DELETION_WINDOW`), a janela que as pessoas já conhecem dos grandes serviços. Durante a janela a conta só alcança a tela de exclusão pendente, com três saídas: cancelar, baixar o acervo ou apagar agora

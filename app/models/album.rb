@@ -56,6 +56,10 @@ class Album < ApplicationRecord
   # the cover is one of the media above, which already destroy their files.
   has_one :cover, -> { where(cover: true) }, class_name: "Media", inverse_of: :album
 
+  # Everything stuck on the album: its own stickers (Sticker.album_level) and those on its photos,
+  # which carry the album too. destroy for the same reason as a photo's stickers (Media#stickers).
+  has_many :stickers, dependent: :destroy
+
   # How the photos are arranged in the album's grid (GridArrangement). Chosen on the album editor;
   # changing it is immediate and reversible, since nothing about the photos changes with it.
   enum :layout, { two_columns: "two_columns", highlight_mosaic: "highlight_mosaic", single_strip: "single_strip" },
