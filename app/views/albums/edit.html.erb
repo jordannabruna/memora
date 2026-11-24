@@ -1,4 +1,7 @@
 <% content_for :title, "Editar álbum" %>
+<%# Selecting and moving a photo go back to this same page with a replace visit, which Turbo then
+    morphs in place, keeping the scroll — so the photo stays under the finger that tapped it. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 
 <%# The album editor (AlbumsController). The choices save as they are made, so the way back is all
     there is to leave — no "save" button to forget. %>
@@ -18,6 +21,6 @@
 
   <div class="flex flex-col gap-2 px-4 pt-2 pb-10">
     <p class="font-display text-lg font-semibold text-base-content break-words"><%= @memory.title %></p>
-    <%= render "albums/editor", memory: @memory, album: @album %>
+    <%= render "albums/editor", memory: @memory, album: @album, selected: @selected %>
   </div>
 </div>

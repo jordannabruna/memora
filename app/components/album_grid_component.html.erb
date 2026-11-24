@@ -4,6 +4,10 @@
     <% @arrangement.tiles.each do |tile| %>
       <li class="relative rounded-lg overflow-hidden bg-base-200 <%= tile_classes(tile) %>">
         <%= render(PhotoTileComponent.new(media: tile.photo, memory: @memory, aspect_ratio: tile.aspect_ratio)) %>
+        <% if @reorderable %>
+          <%# Outside the tile's frame too, covering the whole photo. %>
+          <%= render(PhotoReorderControlComponent.new(memory: @memory, photo: tile.photo, selected: @selected)) %>
+        <% end %>
         <% if @deletable %>
           <%# Outside the tile's frame, which swaps itself while the photo is being prepared. A
               44px target around a 28px glass circle, confirmed before anything is deleted. %>

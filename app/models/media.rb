@@ -84,9 +84,54 @@ class Media < ApplicationRecord
     variant if variant.image&.attached?
   end
 
+  # Trades places with another photo of the same album — tap the photo to move, then the place it
+  # should go. Selecting and swapping, never dragging, was decided in sc-226: on a phone, a drag
+  # fights the page's scrolling and needs a long press to tell the two apart. Swapping with itself
+  # changes nothing. Like every move, it never touches the cover.
+  def swap_with(other)
+    raise ArgumentError, "photo #{other.id} isn't in album #{album_id}" unless other.album_id == album_id
+    return if other == self
+
+    rearrange_album(other) do |photos|
+      mine, theirs = photos.index(self), photos.index(other)
+      photos[mine], photos[theirs] = photos[theirs], photos[mine]
+    end
+  end
+
+  # Takes the photo to the start of the album and pushes the others one place along. A swap would
+  # send the old first photo to where this one was — the end, when promoting the best of thirty —
+  # which isn't what the person wanted.
+  def move_to_start
+    rearrange_album { |photos| photos.unshift(photos.delete(self)) }
+  end
+
+  # Takes the photo to the end of the album and pulls the ones after it one place back.
+  def move_to_end
+    rearrange_album { |photos| photos.push(photos.delete(self)) }
+  end
+
   private
 
-  # Photos line up in the order they were uploaded.
+  # Changes the album's order: reads its photos as they are now, lets the block rearrange the list,
+  # and numbers them 1, 2, 3… in the new order, in a single statement — which also closes the gaps
+  # deleted photos leave. Locked, like uploads, so nothing hands out positions meanwhile; a photo
+  # deleted in the meantime (from another tab) makes it RecordNotFound, changing nothing.
+  def rearrange_album(*others)
+    album.with_lock do
+      photos = album.media.reload.to_a
+      raise ActiveRecord::RecordNotFound, "photo gone from album #{album_id}" unless ([ self, *others ] - photos).empty?
+
+      yield photos
+      Media.where(id: photos).update_all(
+        [ "position = array_position(ARRAY[?]::bigint[], id), updated_at = ?", photos.map(&:id), Time.current ]
+      )
+    end
+
+    album.media.reset
+    reload
+  end
+
+  # Photos line up in the order they were uploaded, until moved on the album editor.
   def take_next_position
     self.position ||= album.media.maximum(:position).to_i + 1 if album
   end
