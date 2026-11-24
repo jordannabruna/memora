@@ -132,6 +132,42 @@ RSpec.describe "Albums", type: :request do
         expect(response.body).to include(%(id="album_brightness"), %(value="0"))
       end
 
+      it "saves a preset as the values it put on the sliders, its tone included" do
+        expect do
+          patch memory_album_path(memory), params: { album: { filter: "sepia", brightness: "0", contrast: "0", saturation: "0" } }, as: :turbo_stream
+        end.to have_enqueued_job(ReprocessAlbumVariantsJob).with(memory.album)
+
+        expect(memory.album.reload).to be_filter_sepia
+        expect(memory.album.preset).to eq(:sepia)
+        expect(response.body).to include(%(<turbo-stream action="replace" target="album-editor">))
+        expect(Nokogiri::HTML(response.body).at_css("input[name=album_preset][checked]")[:value]).to eq("sepia")
+      end
+
+      it "takes the tone off with the original look" do
+        memory.album.update!(filter: "sepia", saturation: 20)
+
+        patch memory_album_path(memory), params: { album: { filter: "original", brightness: 0, contrast: 0, saturation: 0 } }, as: :turbo_stream
+
+        expect(memory.album.reload).not_to be_adjusted
+      end
+
+      it "refuses a filter that isn't one, black and white included, saying why" do
+        patch memory_album_path(memory), params: { album: { filter: "black_and_white" } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(memory.album.reload).to be_filter_original
+        expect(response.body).to include("Filtro não está entre as opções")
+      end
+
+      it "doesn't let someone else's album take a filter" do
+        others = create(:memory)
+
+        patch memory_album_path(others), params: { album: { filter: "sepia" } }
+
+        expect(response).to have_http_status(:not_found)
+        expect(others.album.reload).to be_filter_original
+      end
+
       it "refuses a value that isn't a whole number" do
         patch memory_album_path(memory), params: { album: { contrast: "muito" } }
 

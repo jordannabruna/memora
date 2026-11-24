@@ -32,7 +32,7 @@ RSpec.describe AlbumAdjustmentsComponent, type: :component do
     expect(page).to have_css("form##{described_class::FORM_ID}")
   end
 
-  it "goes back to neutral only when the album is adjusted" do
+  it "goes back to neutral only when the album is adjusted, taking the tone off too" do
     render_inline(described_class.new(album:, memory:))
     expect(page).to have_button("Restaurar original", disabled: true)
 
@@ -43,6 +43,11 @@ RSpec.describe AlbumAdjustmentsComponent, type: :component do
     %w[brightness contrast saturation].each do |name|
       expect(page).to have_css("form input[type=hidden][name='album[#{name}]'][value='0']", visible: :all)
     end
+    expect(page).to have_css("form input[type=hidden][name='album[filter]'][value='original']", visible: :all)
+
+    album.update!(saturation: 0, filter: "sepia")
+    render_inline(described_class.new(album:, memory:))
+    expect(page).to have_button("Restaurar original", disabled: false)
   end
 
   it "hands the preview the steps the vips pipeline uses" do
@@ -50,6 +55,64 @@ RSpec.describe AlbumAdjustmentsComponent, type: :component do
 
     steps = JSON.parse(page.find("[data-controller='album-adjustments']")["data-album-adjustments-steps-value"])
     expect(steps).to eq(Album::ADJUSTMENT_STEPS.stringify_keys)
+  end
+
+  describe "presets" do
+    def controller_value(name)
+      page.find("[data-controller='album-adjustments']")["data-album-adjustments-#{name}-value"]
+    end
+
+    it "offers each preset as a radio of its own, outside the form that is sent" do
+      render_inline(described_class.new(album:, memory:))
+
+      expect(page).to have_css("[role=radiogroup][aria-labelledby=album-presets-label]")
+      expect(page).to have_css("#album-presets-label", text: "Filtro")
+      %w[Preto\ e\ branco Sépia Vívido Suave].each { |label| expect(page).to have_field(label, type: "radio", checked: false, visible: :all) }
+      expect(page).to have_no_css("form input[type=radio]", visible: :all)
+    end
+
+    it "checks the preset the album's values are, and names it" do
+      album.apply_preset(:vivid)
+      album.save!
+
+      render_inline(described_class.new(album:, memory:))
+
+      expect(page).to have_field("Vívido", type: "radio", checked: true, visible: :all)
+      expect(page).to have_css("input[type=radio][checked]", count: 1, visible: :all)
+      expect(page).to have_css("[data-album-adjustments-target=look]", text: "Vívido")
+    end
+
+    it "checks none once a slider moved after the preset, calling the look custom" do
+      album.apply_preset(:sepia)
+      album.update!(contrast: 15)
+
+      render_inline(described_class.new(album:, memory:))
+
+      expect(page).to have_no_css("input[type=radio][checked]", visible: :all)
+      expect(page).to have_css("[data-album-adjustments-target=look]", text: "Personalizado")
+      expect(page).to have_css("form input[type=hidden][name='album[filter]'][value='sepia']", visible: :all)
+    end
+
+    it "calls the photos as uploaded the original look" do
+      render_inline(described_class.new(album:, memory:))
+
+      expect(page).to have_css("[data-album-adjustments-target=look]", text: "Original")
+      expect(page).to have_css("form input[type=hidden][name='album[filter]'][value='original']", visible: :all)
+    end
+
+    it "hands the preview each preset's values, the tones and the filter saved" do
+      album.update!(filter: "sepia")
+
+      render_inline(described_class.new(album:, memory:))
+
+      expect(JSON.parse(controller_value("presets"))).to eq(Album::PRESETS.deep_stringify_keys)
+      expect(JSON.parse(controller_value("tones"))).to eq("sepia" => 1.0)
+      expect(controller_value("saved-filter")).to eq("sepia")
+    end
+
+    it "names exactly the album's presets, in their order" do
+      expect(described_class::PRESET_LABELS.keys).to eq(Album::PRESETS.keys)
+    end
   end
 
   it "previews on the photos as they are shown while the album is neutral" do

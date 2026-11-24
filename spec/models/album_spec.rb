@@ -203,6 +203,101 @@ RSpec.describe Album, type: :model do
     end
   end
 
+  describe "filter" do
+    it "starts original and is otherwise sepia, the one tone the sliders can't make" do
+      expect(album).to be_filter_original
+
+      expect(described_class.filters.keys).to eq(%w[original sepia])
+      album.filter = "black_and_white"
+      expect(album).not_to be_valid
+      expect(album.errors[:filter]).to be_present
+    end
+
+    it "makes the album adjusted on its own, its tone laid before the sliders' factors" do
+      album.filter = "sepia"
+
+      expect(album).to be_adjusted
+      expect(album.adjustment).to eq(sepia: 1.0, brightness: 1.0, contrast: 1.0, saturation: 1.0)
+
+      album.assign_attributes(brightness: 20, saturation: -50)
+      expect(album.adjustment).to eq(sepia: 1.0, brightness: 1.1, contrast: 1.0, saturation: 0.5)
+    end
+
+    it "adds nothing to the adjustment while original, which stays the shape it always had" do
+      album.brightness = 20
+
+      expect(album.adjustment).to eq(brightness: 1.1, contrast: 1.0, saturation: 1.0)
+      expect(album.adjustment.keys).to eq(%i[brightness contrast saturation])
+    end
+
+    it "has the photos' derivatives generated again when it changes, and not otherwise" do
+      expect { album.update!(filter: "sepia") }.to have_enqueued_job(ReprocessAlbumVariantsJob).with(album)
+      expect { album.update!(filter: "sepia") }.not_to have_enqueued_job(ReprocessAlbumVariantsJob)
+      expect { album.update!(filter: "original") }.to have_enqueued_job(ReprocessAlbumVariantsJob).with(album)
+    end
+  end
+
+  describe "presets" do
+    it "are a short list, each a valid set of values of the fields a person sets by hand" do
+      expect(described_class::PRESETS.keys).to eq(%i[black_and_white sepia vivid soft])
+
+      described_class::PRESETS.each do |name, values|
+        expect(values.keys).to contain_exactly(:filter, :brightness, :contrast, :saturation)
+        album.assign_attributes(values)
+        expect(album).to be_valid, name.to_s
+        expect(album).to be_adjusted, name.to_s
+      end
+    end
+
+    it "make black and white with saturation alone, and sepia with the tone alone" do
+      expect(described_class::PRESETS[:black_and_white]).to eq(filter: "original", brightness: 0, contrast: 0, saturation: -100)
+      expect(described_class::PRESETS[:sepia]).to eq(filter: "sepia", brightness: 0, contrast: 0, saturation: 0)
+      expect(described_class::PRESETS.values.count { |values| values[:filter] != "original" }).to eq(1)
+    end
+
+    it "are applied as the values they name, without saving" do
+      album.update!(brightness: 35, contrast: -10)
+
+      album.apply_preset(:sepia)
+
+      expect(album.slice(:filter, :brightness, :contrast, :saturation))
+        .to eq("filter" => "sepia", "brightness" => 0, "contrast" => 0, "saturation" => 0)
+      expect(album).to be_changed
+      expect(described_class.find(album.id).brightness).to eq(35)
+
+      album.apply_preset("vivid")
+      expect(album.slice(:filter, :brightness, :contrast, :saturation))
+        .to eq("filter" => "original", "brightness" => 0, "contrast" => 20, "saturation" => 40)
+    end
+
+    it "refuse a name that is no preset" do
+      expect { album.apply_preset(:noir) }.to raise_error(KeyError)
+    end
+
+    it "are saved and reprocessed like any other values" do
+      album.apply_preset(:black_and_white)
+
+      expect { album.save! }.to have_enqueued_job(ReprocessAlbumVariantsJob).with(album)
+      expect(album.reload.saturation).to eq(-100)
+    end
+
+    it "name the album's look only while its values are exactly one of them, whoever set them" do
+      expect(album.preset).to be_nil
+
+      album.apply_preset(:soft)
+      expect(album.preset).to eq(:soft)
+
+      album.brightness += 1
+      expect(album.preset).to be_nil
+
+      album.assign_attributes(filter: "original", brightness: 0, contrast: 0, saturation: -100)
+      expect(album.preset).to eq(:black_and_white)
+
+      album.filter = "sepia"
+      expect(album.preset).to be_nil
+    end
+  end
+
   describe "#reprocess_variants" do
     it "generates every photo's derivative under the album's adjustment" do
       photos = Array.new(2) { create(:media, album:) }

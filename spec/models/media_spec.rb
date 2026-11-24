@@ -348,11 +348,51 @@ RSpec.describe Media, type: :model do
         expect(brighter.variation.digest).not_to eq(Media.find(photo.id).derivative.variation.digest)
       end
 
+      # The variation digests of derivatives albums adjusted before filters existed already have.
+      # Without a tone the adjustment must keep its shape, or deploying would generate them again.
+      it "keeps the variant an album adjusted without a filter already has" do
+        album.update!(brightness: 20)
+        expect(photo.derivative.variation.digest).to eq("lBYYGwZClh21POC5gj+vz1KfgQk=")
+
+        album.update!(brightness: 0, contrast: -30, saturation: -100)
+        expect(Media.find(photo.id).derivative.variation.digest).to eq("dWDuKIzrxHYKk61/ekbIfxa7Zok=")
+      end
+
+      it "adds the sepia tone to the same adjustment, a variant of its own" do
+        album.update!(brightness: 20)
+        plain_adjusted = photo.derivative
+        album.update!(filter: "sepia")
+        toned = Media.find(photo.id).derivative
+
+        expect(toned.variation.transformations).to include(
+          resize_to_limit: [ 1200, 1200 ], saver: { strip: true },
+          adjust: { sepia: 1.0, brightness: 1.1, contrast: 1.0, saturation: 1.0 }
+        )
+        expect(toned.variation.digest).not_to eq(plain_adjusted.variation.digest)
+      end
+
       it "is found again from the address the browser asks for it by" do
         album.update!(saturation: -30)
         variation = photo.derivative.variation
 
         expect(ActiveStorage::Variation.wrap(variation.key).digest).to eq(variation.digest)
+
+        album.update!(filter: "sepia")
+        variation = Media.find(photo.id).derivative.variation
+        expect(ActiveStorage::Variation.wrap(variation.key).transformations).to eq(variation.transformations)
+      end
+
+      it "comes out sepia from libvips, the original untouched" do
+        checksum = photo.file.blob.checksum
+        album.update!(filter: "sepia")
+        album.reprocess_variants
+
+        toned = Vips::Image.new_from_buffer(Media.find(photo.id).thumbnail.download, "")
+        red, green, blue = toned.bandsplit.map(&:avg)
+
+        expect(red).to be > green
+        expect(green).to be > blue
+        expect(Digest::MD5.base64digest(photo.file.download)).to eq(checksum)
       end
 
       it "is the thumbnail only once generated, apart from the plain one, the original untouched" do
