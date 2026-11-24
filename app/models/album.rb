@@ -5,6 +5,7 @@
 #  id         :bigint           not null, primary key
 #  brightness :integer          default(0), not null
 #  contrast   :integer          default(0), not null
+#  curated_at :datetime
 #  filter     :string           default("original"), not null
 #  layout     :string           default("two_columns"), not null
 #  saturation :integer          default(0), not null
@@ -56,6 +57,11 @@ class Album < ApplicationRecord
     soft: { filter: "original", brightness: 10, contrast: -30, saturation: -20 }
   }.freeze
 
+  # Everything drawing the album's grid touches (AlbumGridComponent): each photo's derivative and
+  # stickers, and the album's own stickers. Screens showing the grid eager-load this so it costs no
+  # query per photo.
+  GRID_PRELOAD = [ :own_stickers, { media: [ :stickers, Media::FILE_PRELOAD ] } ].freeze
+
   # What came of one upload: the photos that got in, the files that were refused (each with the
   # reason, for the person to read) and whether this upload put the album's first photo in.
   UploadResult = Data.define(:added, :rejected, :first_photo)
@@ -78,6 +84,11 @@ class Album < ApplicationRecord
   # Everything stuck on the album: its own stickers (Sticker.album_level) and those on its photos,
   # which carry the album too. destroy for the same reason as a photo's stickers (Media#stickers).
   has_many :stickers, dependent: :destroy
+
+  # Only the album's own stickers, at its corners or center: an association rather than the
+  # album_level scope, so the screens drawing the grid preload them with the album. Destroyed
+  # through stickers above.
+  has_many :own_stickers, -> { album_level }, class_name: "Sticker", inverse_of: :album
 
   # How the photos are arranged in the album's grid (GridArrangement). Chosen on the album editor;
   # changing it is immediate and reversible, since nothing about the photos changes with it.
@@ -192,6 +203,22 @@ class Album < ApplicationRecord
         photo.derivative.processed
       end
     end
+  end
+
+  # Marks the album as curated — the person changed how it presents its photos for the first time,
+  # with any of the editor's tools: layout, order, adjustment or sticker — and says whether this
+  # call is the one that did it, for the first curation to be reported once (album_curated). It
+  # stays marked even if every change is undone later: what it records is that the album stopped
+  # being a pile of uploads, not how it looks now. A single UPDATE conditioned on the mark being
+  # empty, so two requests at once can't both be the first.
+  def curated!
+    return false if curated_at?
+
+    now = Time.current
+    first = Album.where(id:, curated_at: nil).update_all(curated_at: now) == 1
+    self[:curated_at] = now
+    clear_attribute_changes(%i[curated_at])
+    first
   end
 
   private

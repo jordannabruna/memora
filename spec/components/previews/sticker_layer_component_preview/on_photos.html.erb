@@ -1,0 +1,14 @@
+<%# Tile stand-ins at the sizes a 375px screen gives them: the mosaic's small (108px) and large
+    (221px) tiles, two columns (164px) and a wide strip photo (335 by 112px). %>
+<div class="flex flex-col gap-4 p-4">
+  <div class="flex flex-wrap items-start gap-4">
+    <% [ [ 108, 108 ], [ 164, 164 ], [ 221, 221 ] ].each do |width, height| %>
+      <div class="relative rounded-lg overflow-hidden bg-[#6E957A]" style="width: <%= width %>px; height: <%= height %>px">
+        <%= render(StickerLayerComponent.new(stickers:)) %>
+      </div>
+    <% end %>
+  </div>
+  <div class="relative rounded-lg overflow-hidden bg-[#E8DCC4]" style="width: 335px; height: 112px">
+    <%= render(StickerLayerComponent.new(stickers:)) %>
+  </div>
+</div>

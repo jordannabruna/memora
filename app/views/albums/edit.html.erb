@@ -21,6 +21,7 @@
 
   <div class="flex flex-col gap-2 px-4 pt-2 pb-10">
     <p class="font-display text-lg font-semibold text-base-content break-words"><%= @memory.title %></p>
-    <%= render "albums/editor", memory: @memory, album: @album, selected: @selected %>
+    <%= render "albums/editor", memory: @memory, album: @album, selected: @selected,
+          sticker_mode: @sticker_mode, sticker_error: @sticker_error %>
   </div>
 </div>

@@ -1,18 +1,23 @@
-<%# The container the rows measure themselves against (see the class). %>
-<div class="@container" data-layout="<%= @arrangement.layout %>">
+<%# The container the rows measure themselves against (see the class), and the frame the album's
+    own stickers sit at the corners and center of. %>
+<div class="relative @container" data-layout="<%= @arrangement.layout %>">
   <ul class="grid gap-1.5 <%= grid_classes %>">
     <% @arrangement.tiles.each do |tile| %>
       <li class="relative rounded-lg overflow-hidden bg-base-200 <%= tile_classes(tile) %>">
         <%= render(PhotoTileComponent.new(media: tile.photo, memory: @memory, aspect_ratio: tile.aspect_ratio)) %>
+        <%# Outside the tile's frame, which swaps itself while the photo is being prepared. %>
+        <%= render(photo_stickers(tile.photo)) %>
         <% if @reorderable %>
           <%# Outside the tile's frame too, covering the whole photo. %>
           <%= render(PhotoReorderControlComponent.new(memory: @memory, photo: tile.photo, selected: @selected)) %>
         <% end %>
         <% if @deletable %>
           <%# Outside the tile's frame, which swaps itself while the photo is being prepared. A
-              44px target around a 28px glass circle, confirmed before anything is deleted. %>
+              44px target around a 28px glass circle, confirmed before anything is deleted. In the
+              middle of the top edge, the one place of a photo no sticker slot takes (sc-256), and
+              above the album's own stickers, so no sticker ever hides it. %>
           <%= button_to memory_media_path(@memory, tile.photo), method: :delete,
-                form_class: "absolute top-0 right-0",
+                form_class: "absolute top-0 left-1/2 -translate-x-1/2 z-[1]",
                 class: "w-11 h-11 flex items-center justify-center",
                 form: { data: { turbo_confirm: helpers.photo_deletion_confirmation(tile.photo) } } do %>
             <span class="sr-only">Excluir a foto <%= tile.photo.position %></span>
@@ -27,4 +32,5 @@
       </li>
     <% end %>
   </ul>
+  <%= render(album_stickers) %>
 </div>

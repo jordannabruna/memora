@@ -56,7 +56,11 @@ Rails.application.routes.draw do
     resource :favorite, only: %i[create destroy]
 
     # The album editor: the memory's one album, so a singular resource with no id of its own.
-    resource :album, only: %i[edit update]
+    resource :album, only: %i[edit update] do
+      # Sticking a sticker on one of the album's photos or on the album itself, swapping it for
+      # another of the catalog, and removing it — each saved at once, from the editor's sticker mode.
+      resources :stickers, only: %i[create update destroy]
+    end
   end
 
   # Categories are created from the memory form, together with the memory (Memory#new_category_name),
