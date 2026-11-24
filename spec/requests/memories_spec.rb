@@ -301,6 +301,25 @@ RSpec.describe "Memories", type: :request do
 
       expect(many).to eq(one)
     end
+
+    it "costs no query per memory when the covers carry their album's adjustment" do
+      sign_in_via_google
+      add_adjusted_memory = lambda do
+        album = create(:memory, user:).album
+        photo = create(:media, album:)
+        album.update!(brightness: 30)
+        photo.derivative.processed
+      end
+
+      add_adjusted_memory.call
+      one = count_queries { get root_path }
+
+      3.times { add_adjusted_memory.call }
+      many = count_queries { get root_path }
+
+      expect(many).to eq(one)
+      expect(response.body.scan("/rails/active_storage/representations/").size).to eq(4)
+    end
   end
 
   describe "GET /memories/new" do
