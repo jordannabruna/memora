@@ -306,6 +306,17 @@ RSpec.describe Album, type: :model do
     end
   end
 
+  describe ".adjusted" do
+    it "finds exactly the albums #adjusted? says are adjusted, in SQL" do
+      looks = [ {}, { brightness: 10 }, { contrast: -5 }, { saturation: -100 }, { filter: "sepia" },
+                { filter: "sepia", brightness: 20 } ]
+      albums = looks.map { |values| create(:memory).album.tap { |album| album.update_columns(values) if values.any? } }
+
+      expect(Album.adjusted).to match_array(albums.select(&:adjusted?))
+      expect(Album.adjusted).not_to include(albums.first)
+    end
+  end
+
   describe "#reprocess_variants" do
     it "generates every photo's derivative under the album's adjustment" do
       photos = Array.new(2) { create(:media, album:) }

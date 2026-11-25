@@ -243,7 +243,7 @@ Colado na sc-256:
 
 **Data do acontecimento, não data de criação.** `happened_on` ordena e filtra; `created_at` não participa de nenhuma consulta do produto.
 
-**Nada de órfão pago no bucket.** Blobs `unattached` têm rotina de limpeza (sc-159). Derivadas antigas são purgadas quando o ajuste muda (sc-243). Exclusão de foto, memória ou conta purga os arquivos. Pacotes de exportação expirados são removidos por rotina.
+**Nada de órfão pago no bucket.** Blobs `unattached` têm rotina de limpeza (sc-159). Derivadas antigas são purgadas quando o ajuste muda (sc-243), e uma varredura recorrente pega as que escaparem — as anteriores à sc-243 e as de um reprocessamento interrompido (sc-355). Exclusão de foto, memória ou conta purga os arquivos. Pacotes de exportação expirados são removidos por rotina.
 
 **Um caminho só para apagar conta.** "Apagar agora" e o job da janela de arrependimento usam o mesmo código. Duas rotinas significam uma delas desatualizada deixando resíduo.
 
