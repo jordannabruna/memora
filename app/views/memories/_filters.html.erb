@@ -27,8 +27,9 @@
     <%= hidden_field_tag :favorites, "1", id: nil %>
   <% end %>
 
+  <%# A search field of a form's measure on a wider screen, not a bar across the whole timeline. %>
   <div class="px-4">
-    <div class="flex items-center gap-2.5 bg-base-200 rounded-xl pl-3.5 min-h-11">
+    <div class="flex items-center gap-2.5 bg-base-200 rounded-xl pl-3.5 min-h-11 md:max-w-xl">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8917A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -53,8 +54,9 @@
 
   <%# Scrolls sideways on a phone rather than wrapping, like the prototype's chips. Each chip is a
       44px-tall target around its 36px face. "Favoritas" comes first and is always there; the
-      category chips only once the person has categories. %>
-  <nav aria-label="Filtrar memórias" class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      category chips only once the person has categories. From md up there is room for them, so
+      they wrap onto more rows instead of hiding behind a sideways scroll. %>
+  <nav aria-label="Filtrar memórias" class="flex gap-2 overflow-x-auto md:flex-wrap md:gap-x-2 md:gap-y-0 md:overflow-visible px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     <%= link_to root_path(filter.to_params(favorites: (filter.favorites ? nil : "1"))), class: "shrink-0 flex items-center min-h-11",
           aria: { current: (true if filter.favorites) } do %>
       <span class="<%= filter.favorites ? chip_active : chip_idle %>">
@@ -97,7 +99,7 @@
       Período<% if filter.period? %>: <span class="text-primary"><%= timeline_period_label(filter) %></span><% end %>
     </summary>
 
-    <div class="flex flex-col gap-2.5 pt-1">
+    <div class="flex flex-col gap-2.5 pt-1 md:max-w-md">
       <div class="flex gap-2.5">
         <div class="flex-1 min-w-0">
           <%= form.label :from, "De", class: field_label %>

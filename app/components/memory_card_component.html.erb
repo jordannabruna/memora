@@ -4,7 +4,7 @@
 <%= link_to memory_path(@memory),
       class: "block bg-white rounded-2xl overflow-hidden shadow-[0_1px_4px_rgba(28,20,16,.06),0_4px_16px_rgba(28,20,16,.06)] transition-transform duration-[120ms] active:scale-[0.97]" do %>
   <% cover_image = cover %>
-  <%= tag.div class: "w-full h-[110px]", style: (placeholder_style unless cover_image) do %>
+  <%= tag.div class: "w-full h-[110px] md:h-[140px]", style: (placeholder_style unless cover_image) do %>
     <% if cover_image %>
       <%# Decorative: the title right below already names the memory for a screen reader. %>
       <%= image_tag cover_image, alt: "", loading: "lazy", class: "w-full h-full object-cover" %>
