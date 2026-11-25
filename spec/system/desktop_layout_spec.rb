@@ -23,7 +23,7 @@ RSpec.describe "Desktop layout", type: :system do
   let(:user) { User.last }
   let(:desktop_widths) { [ 768, 1280, 1920 ] }
 
-  it "spreads the timeline's cards over several columns, with the + button at the column's corner" do
+  it "spreads the timeline's cards over several columns under a full-width search, with the + button at the column's corner" do
     6.times { |i| create(:memory, user:, title: "Memória #{i + 1}", happened_on: Date.new(2026, 9, 20) - i.days) }
 
     { 768 => 3, 1280 => 5, 1920 => 5 }.each do |width, columns|
@@ -35,6 +35,9 @@ RSpec.describe "Desktop layout", type: :system do
       expect_no_horizontal_scroll
 
       main = rect("main")
+      search = rect("input[name=q]")
+      expect(search["right"]).to be > main["left"] + (main["right"] - main["left"]) * 0.8
+
       plus = rect("a[href='#{new_memory_path}']")
       expect(plus["right"]).to be <= main["right"]
       expect(plus["left"]).to be > (main["left"] + main["right"]) / 2
@@ -106,26 +109,20 @@ RSpec.describe "Desktop layout", type: :system do
     end
   end
 
-  it "sets the login's text and buttons side by side on a wide screen" do
+  it "keeps the login in its phone-width column on any desktop width" do
     click_link href: profile_path
     click_button "Sair"
     expect(page).to have_current_path(login_path)
 
-    [ 1280, 1920 ].each do |width|
+    desktop_widths.each do |width|
       page.current_window.resize_to(width, 900)
       visit login_path
 
       expect_no_horizontal_scroll
-      title = rect("[data-onboarding-carousel-target=title]")
       buttons = rect("[data-onboarding-carousel-target=signInButton]")
-      expect(title["right"]).to be <= viewport_width / 2
-      expect(buttons["left"]).to be >= viewport_width / 2
       expect(buttons["right"] - buttons["left"]).to be <= 430
+      expect(buttons["left"] + buttons["right"]).to be_within(2).of(viewport_width)
     end
-
-    page.current_window.resize_to(768, 900)
-    visit login_path
-    expect_no_horizontal_scroll
   end
 
   private
