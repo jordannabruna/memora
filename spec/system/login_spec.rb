@@ -61,21 +61,17 @@ RSpec.describe "Login", type: :system do
     expect(top_of("[data-onboarding-carousel-target=signInButton]")).to eq(primary_top)
   end
 
-  it "keeps the buttons in a phone-width column beside the slide's text on a desktop screen" do
+  it "keeps the content in a phone-width column on a desktop screen" do
     page.current_window.resize_to(1440, 900)
     visit login_path
 
     google_button = page.evaluate_script(
       "(() => { const r = document.querySelector('[data-onboarding-carousel-target=signInButton]').getBoundingClientRect(); return { left: r.left, right: r.right } })()"
     )
-    title_right = page.evaluate_script(
-      "document.querySelector('[data-onboarding-carousel-target=title]').getBoundingClientRect().right"
-    )
     viewport_width = page.evaluate_script("window.innerWidth")
 
     expect(google_button["right"] - google_button["left"]).to be <= 430
-    expect(google_button["left"]).to be >= viewport_width / 2
-    expect(title_right).to be <= viewport_width / 2
+    expect(google_button["left"] + google_button["right"]).to be_within(2).of(viewport_width)
   ensure
     page.current_window.resize_to(390, 844)
   end

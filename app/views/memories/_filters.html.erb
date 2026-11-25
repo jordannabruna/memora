@@ -27,9 +27,10 @@
     <%= hidden_field_tag :favorites, "1", id: nil %>
   <% end %>
 
-  <%# A search field of a form's measure on a wider screen, not a bar across the whole timeline. %>
+  <%# Spans the timeline's column on every width, so on a wide screen the search bar runs from the
+      greeting's edge to the avatar's, the same band as the header above it. %>
   <div class="px-4">
-    <div class="flex items-center gap-2.5 bg-base-200 rounded-xl pl-3.5 min-h-11 md:max-w-xl">
+    <div class="flex items-center gap-2.5 bg-base-200 rounded-xl pl-3.5 min-h-11">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8917A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>

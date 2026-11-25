@@ -32,12 +32,10 @@
   <div class="absolute top-16 right-10 w-[120px] h-[120px] rounded-full pointer-events-none" style="background: rgba(201,123,46,0.05)"></div>
   <div class="absolute bottom-40 -left-10 w-[200px] h-[200px] rounded-full pointer-events-none" style="background: rgba(224,137,122,0.06)"></div>
 
-  <%# The prototype only designs this screen for a phone, so up to lg the content keeps a phone's
-      width, centered, while the background above stays full-bleed. From lg up, where a phone's
-      column would leave most of the screen empty, the logo runs along the top and the slide's
-      text and the buttons stand side by side below it, both centered on the screen's height. %>
-  <div class="relative z-10 flex-1 flex flex-col w-full max-w-[430px] mx-auto px-8 pt-16 pb-10 min-w-0 [&>*]:min-w-0 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-24 lg:px-16 lg:pt-12 lg:pb-16">
-    <div class="mb-auto lg:col-span-2 lg:mb-0">
+  <%# The prototype only designs this screen for a phone, so on a wider screen the content keeps
+      a phone's width, centered, while the background above stays full-bleed. %>
+  <div class="relative z-10 flex-1 flex flex-col w-full max-w-[430px] mx-auto px-8 pt-16 pb-10 min-w-0 [&>*]:min-w-0">
+    <div class="mb-auto">
       <%# Memora's own logo (light-on-dark variant) — not a generic icon. %>
       <svg width="223" height="52" viewBox="0 0 240 56" fill="none" role="img" aria-label="Memora">
         <rect x="4" y="12" width="32" height="26" rx="5" fill="#E8A83C"></rect>
@@ -52,13 +50,13 @@
           account's deletion stands (AccountDeletionsController, AccountDeletions::ErasuresController). Sits in the free space under the
           logo, outside the CTA grid, so no button moves when it shows. %>
       <% if (message = flash[:alert] || flash[:notice]) %>
-        <p role="status" class="mt-6 lg:max-w-md font-sans text-sm text-base-100 bg-white/10 border border-white/15 rounded-xl px-4 py-3">
+        <p role="status" class="mt-6 font-sans text-sm text-base-100 bg-white/10 border border-white/15 rounded-xl px-4 py-3">
           <%= message %>
         </p>
       <% end %>
     </div>
 
-    <div class="mb-10 lg:mb-0 lg:self-center">
+    <div class="mb-10">
       <div class="flex gap-[5px] mb-6">
         <% slides.each_with_index do |_, i| %>
           <div
@@ -84,7 +82,7 @@
     <%# Three fixed rows — primary button, caption, secondary button — that only ever turn
         invisible, never collapse, so no button shifts position between slides. On the last
         slide the Google button moves up into the primary row, where "Próximo" was. %>
-    <div class="grid grid-cols-1 grid-rows-[52px_auto_52px] gap-2.5 lg:self-center lg:justify-self-end lg:w-full lg:max-w-sm">
+    <div class="grid grid-cols-1 grid-rows-[52px_auto_52px] gap-2.5">
       <button
         type="button"
         data-onboarding-carousel-target="nextButton"
