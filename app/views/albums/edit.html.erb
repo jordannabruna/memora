@@ -1,4 +1,5 @@
 <% content_for :title, "Editar álbum" %>
+<% content_for :screen_width, "detail" %>
 <%# Selecting and moving a photo go back to this same page with a replace visit, which Turbo then
     morphs in place, keeping the scroll — so the photo stays under the finger that tapped it. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>

@@ -1,10 +1,11 @@
-<%# One period of the timeline: the month heading and the cards of the memories that happened in it. %>
+<%# One period of the timeline: the month heading and the cards of the memories that happened in it.
+    Two cards a row on a phone; from md up, as many as keep each card about a phone card's width. %>
 <section aria-labelledby="<%= timeline_month_id(month) %>">
   <h2 id="<%= timeline_month_id(month) %>" class="px-5 mb-3 font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
     <time datetime="<%= month.strftime("%Y-%m") %>"><%= l(month, format: :month_and_year) %></time>
   </h2>
 
-  <ul id="<%= timeline_month_id(month) %>-memories" class="grid grid-cols-2 gap-2.5 px-4">
+  <ul id="<%= timeline_month_id(month) %>-memories" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 md:gap-4 px-4">
     <%= render "memories/memory_items", memories: %>
   </ul>
 </section>
