@@ -72,7 +72,11 @@ RSpec.describe "Memories", type: :system do
     click_link "Nova memória"
     fill_in "Título", with: "Ainda digitando"
     find("summary", text: "Editar categorias").click
-    accept_confirm { click_button "Excluir a categoria Trabalho" }
+    click_button "Excluir a categoria Trabalho"
+    within("dialog[open]") do
+      expect(page).to have_text("Excluir a categoria “Trabalho”?")
+      click_button "Excluir"
+    end
 
     expect(page).to have_no_css("label", text: "Trabalho")
     expect(page).to have_no_text("Editar categorias")
@@ -90,8 +94,12 @@ RSpec.describe "Memories", type: :system do
     click_button "Guardar"
 
     expect(page).to have_css("h1", text: "Viagem a Pirenópolis")
-    expect(page).to have_text("Memória atualizada.")
+    expect(page).to have_css("#toasts [role='status']", text: "Memória atualizada.")
     expect(page).to have_text("Pirenópolis, Goiás")
+
+    within("#toasts") { click_button "Fechar aviso" }
+
+    expect(page).to have_no_text("Memória atualizada.")
   end
 
   it "chooses the cover among the album's photos without losing what was typed" do
@@ -117,7 +125,15 @@ RSpec.describe "Memories", type: :system do
     click_button "Favoritar Show no parque"
 
     expect(page).to have_css("button[aria-pressed='true']", text: "Favoritar Show no parque")
+    expect(page).to have_css("#toasts [role='status']", text: "Adicionada às favoritas.")
     expect(page.evaluate_script("window.__sameVisit")).to be(true)
+
+    click_button "Favoritar Show no parque"
+
+    expect(page).to have_css("button[aria-pressed='false']", text: "Favoritar Show no parque")
+    expect(page).to have_css("#toasts [role='status']", text: "Removida das favoritas.")
+    expect(page.evaluate_script("window.__sameVisit")).to be(true)
+    click_button "Favoritar Show no parque"
 
     click_link "Favoritas"
 
@@ -130,21 +146,40 @@ RSpec.describe "Memories", type: :system do
     create(:media, album: memory.album)
 
     visit memory_path(memory)
-    message = accept_confirm { click_button "Apagar memória" }
+    click_button "Apagar memória"
 
-    expect(message).to eq("Apagar “Show no parque” e 1 foto? Não será possível recuperar depois.")
+    within("dialog[open]") do
+      expect(page).to have_text("Apagar “Show no parque” e 1 foto? Não será possível recuperar depois.")
+      expect(page).to have_css("button:focus", text: "Manter memória")
+      click_button "Apagar"
+    end
     expect(page).to have_text("Memória apagada.")
     expect(page).to have_current_path(root_path)
     expect(Memory.exists?(memory.id)).to be(false)
   end
 
-  it "keeps the memory when the deletion isn't confirmed" do
+  it "keeps the memory when the deletion is turned down, by the safe button, Esc or the backdrop" do
     memory = create(:memory, user: User.last, title: "Show no parque")
 
     visit memory_path(memory)
-    dismiss_confirm { click_button "Apagar memória" }
+    click_button "Apagar memória"
+    within("dialog[open]") { click_button "Manter memória" }
 
+    expect(page).to have_no_css("dialog[open]")
     expect(page).to have_css("h1", text: "Show no parque")
+
+    click_button "Apagar memória"
+    find("dialog[open]").send_keys(:escape)
+
+    expect(page).to have_no_css("dialog[open]")
+
+    # A tap on the backdrop, at the top corner of the screen, well outside the dialog.
+    click_button "Apagar memória"
+    expect(page).to have_css("dialog[open]")
+    page.driver.browser.action.move_to_location(8, 8).click.perform
+
+    expect(page).to have_no_css("dialog[open]")
+    expect(page).to have_current_path(memory_path(memory))
     expect(Memory.exists?(memory.id)).to be(true)
   end
 
@@ -154,7 +189,8 @@ RSpec.describe "Memories", type: :system do
     second = create(:media, album: memory.album)
 
     visit memory_path(memory)
-    accept_confirm { click_button "Excluir a foto 1" }
+    click_button "Excluir a foto 1"
+    within("dialog[open]") { click_button "Excluir" }
 
     expect(page).to have_text("Foto excluída.")
     expect(page).to have_css("h2", text: /fotos \(1\)/i)

@@ -44,7 +44,8 @@
         Apaga a conta agora, sem esperar o fim do prazo. Não dá para desfazer.
       </p>
       <%= button_to "Apagar agora", account_deletion_erasure_path,
-            form: { data: { turbo_confirm: "Apagar sua conta agora? Suas memórias e fotos vão embora na hora, e não dá para desfazer." } },
+            form: { data: { turbo_confirm: "Apagar sua conta agora? Suas memórias e fotos vão embora na hora, e não dá para desfazer.",
+                             confirm_accept: "Apagar agora", confirm_cancel: "Manter conta" } },
             class: "w-full min-h-11 rounded-xl border-[1.5px] border-[#E0897A] font-sans text-sm font-medium text-[#A83D30]" %>
     </section>
 

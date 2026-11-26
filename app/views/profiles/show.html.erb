@@ -23,10 +23,6 @@
   </header>
 
   <div class="flex flex-col gap-6 px-4 pt-4 pb-10">
-    <% if notice %>
-      <p role="status" class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3"><%= notice %></p>
-    <% end %>
-
     <div class="flex flex-col items-center text-center gap-3">
       <%= render(AvatarComponent.new(user: @user, size: 80)) %>
       <div class="min-w-0 max-w-full">
@@ -66,7 +62,7 @@
         <p class="mt-1.5 font-sans text-xs text-[#A8917A]">Vem da sua conta Google e não pode ser alterado aqui.</p>
       </div>
 
-      <%= form.button "Salvar nome", class: "min-h-11 rounded-xl bg-primary text-white font-sans text-sm font-medium disabled:opacity-60",
+      <%= form.button "Salvar", class: "min-h-11 rounded-xl bg-primary text-white font-sans text-sm font-medium disabled:opacity-60",
             data: { disable_on_submit_target: "button" } %>
     <% end %>
 

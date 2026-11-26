@@ -24,6 +24,9 @@ RSpec.describe StickerEditorComponent, type: :component do
       expect(page).to have_link("Nas fotos", href: "/memories/#{memory.id}/album/edit?stickers=photos")
       expect(page).to have_css("a[aria-current=true]", text: "Nas fotos")
       expect(page).to have_link("No álbum", href: "/memories/#{memory.id}/album/edit?stickers=album")
+      # Concluir is the one control in the brand color; the switch stays neutral.
+      expect(page).to have_css("a.bg-primary", text: "Concluir")
+      expect(page).to have_no_css("nav a.bg-primary")
     end
   end
 

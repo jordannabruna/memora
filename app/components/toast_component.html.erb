@@ -1,0 +1,16 @@
+<%# pointer-events-auto because the #toasts container lets taps through to the page under it. %>
+<div role="<%= role %>" aria-live="<%= live %>" aria-atomic="true"
+     data-controller="toast"
+     data-action="turbo:before-cache@document->toast#remove mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume"
+     class="toast-item pointer-events-auto flex items-center gap-1 rounded-xl pl-4 pr-0.5 shadow-[0_8px_24px_rgba(28,20,16,0.22)] <%= tone_classes %>">
+  <p class="min-w-0 flex-1 py-2.5 font-sans text-sm leading-snug break-words"><%= message %></p>
+  <%# A 44px target around the small cross. %>
+  <button type="button" data-action="toast#dismiss"
+          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current">
+    <span class="sr-only">Fechar aviso</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18"></line>
+      <line x1="6" y1="6" x2="18" y2="18"></line>
+    </svg>
+  </button>
+</div>

@@ -6,11 +6,22 @@
   <%= render "layouts/head" %>
 
   <body>
+    <%# Where every toast floats: the flash's on a full page load, and those a Turbo Stream appends
+        (ApplicationHelper#turbo_stream_toast). Fixed over the top of the same phone column as the
+        content, and transparent to taps, so only the toasts themselves catch them. %>
+    <div id="toasts"
+         class="fixed inset-x-0 top-0 z-50 mx-auto w-full max-w-[430px] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 pointer-events-none">
+      <%= flash_toasts %>
+    </div>
+
     <%# The prototype only designs the product for a phone, so on a wider screen the content keeps
         a phone's width, centered. No padding here: a screen with a full-bleed hero (the memory
         detail) needs the edges, so each view spaces itself. %>
     <main class="w-full max-w-[430px] mx-auto min-h-dvh">
       <%= yield %>
     </main>
+
+    <%# Asked before anything that can't be undone, for every data-turbo-confirm in the app. %>
+    <%= render(ConfirmDialogComponent.new) %>
   </body>
 </html>

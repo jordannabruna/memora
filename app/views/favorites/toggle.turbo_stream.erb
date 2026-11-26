@@ -1,4 +1,6 @@
-<%# Swaps the star that was tapped for its new state, and nothing else on the page. %>
+<%# Swaps the star that was tapped for its new state, and says so in a toast, leaving the rest of
+    the page as it was. %>
 <%= turbo_stream.replace dom_id(@memory, :favorite) do %>
   <%= render(FavoriteButtonComponent.new(memory: @memory)) %>
 <% end %>
+<%= turbo_stream_toast @message %>

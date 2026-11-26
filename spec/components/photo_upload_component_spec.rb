@@ -12,6 +12,11 @@ RSpec.describe PhotoUploadComponent, type: :component do
     expect(page).to have_css("input#media_files_camera[type=file][capture=environment]", visible: :all)
   end
 
+  it "shows the camera only where the pointer is a finger, since a computer ignores capture" do
+    expect(page).to have_css("label.hidden.pointer-coarse\\:flex", text: "Tirar foto")
+    expect(page).to have_css("label.flex.flex-1:not(.hidden)", text: "Escolher da galeria")
+  end
+
   it "accepts only the image types the server accepts, uploaded straight to the storage service" do
     page.all("input[type=file]", visible: :all).each do |input|
       expect(input[:accept]).to eq("image/jpeg,image/png,image/webp")

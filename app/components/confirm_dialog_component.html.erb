@@ -1,0 +1,23 @@
+<%# m-auto brings back the centering Tailwind's reset takes away from <dialog>. The inner div fills
+    the whole dialog, so a click that lands on the <dialog> itself can only be on the backdrop. %>
+<dialog id="confirm-dialog"
+        data-controller="confirm"
+        data-action="cancel->confirm#cancel close->confirm#closed click->confirm#backdrop"
+        aria-labelledby="confirm-dialog-message"
+        class="m-auto w-[calc(100%-2rem)] max-w-[398px] rounded-2xl bg-base-100 p-0 text-base-content shadow-[0_16px_48px_rgba(28,20,16,0.28)] backdrop:bg-[#1C1410]/50">
+  <div class="px-5 pt-6 pb-5">
+    <p id="confirm-dialog-message" data-confirm-target="message"
+       class="font-sans text-[15px] leading-relaxed text-base-content break-words"></p>
+
+    <div class="mt-6 grid grid-cols-2 gap-2.5">
+      <button type="button" data-confirm-target="accept" data-action="confirm#accept"
+              class="min-h-12 rounded-xl px-3 font-sans text-sm font-medium text-error hover:bg-[#FAE8E4] focus-visible:outline-2 focus-visible:outline-error">
+        <%= ConfirmDialogComponent::DEFAULT_ACCEPT %>
+      </button>
+      <button type="button" data-confirm-target="cancel" data-action="confirm#cancel"
+              class="min-h-12 rounded-xl bg-primary px-3 font-sans text-sm font-semibold text-white shadow-[0_4px_14px_rgba(201,123,46,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <%= ConfirmDialogComponent::DEFAULT_CANCEL %>
+      </button>
+    </div>
+  </div>
+</dialog>

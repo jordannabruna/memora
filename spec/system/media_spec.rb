@@ -75,12 +75,23 @@ RSpec.describe "Media", type: :system do
 
   it "adds a photo taken with the camera to an album that already has some" do
     create(:media, album: memory.album)
+
+    on_a_touch_screen do
+      visit memory_path(memory)
+
+      expect(page).to have_css("label", text: "Tirar foto")
+      attach_file "media_files_camera", photo, make_visible: true
+
+      expect(page).to have_text("1 foto adicionada.")
+      expect(page).to have_text(/fotos \(2\)/i)
+    end
+  end
+
+  it "offers only the gallery on a computer, where capture would open the same file picker" do
     visit memory_path(memory)
 
-    attach_file "media_files_camera", photo, make_visible: true
-
-    expect(page).to have_text("1 foto adicionada.")
-    expect(page).to have_text(/fotos \(2\)/i)
+    expect(page).to have_css("label", text: "Escolher da galeria")
+    expect(page).to have_no_css("label", text: "Tirar foto")
   end
 
   it "keeps going when one file fails, and adds the ones that uploaded" do
