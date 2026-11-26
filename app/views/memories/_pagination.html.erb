@@ -6,7 +6,7 @@
   <% if page.next_page %>
     <%= link_to "Carregar mais memórias", timeline_next_page_url(page),
           data: { turbo_stream: true, controller: "auto-load" },
-          class: "flex items-center justify-center w-full md:max-w-sm md:mx-auto min-h-11 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]" %>
+          class: "flex items-center justify-center w-full min-h-11 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]" %>
   <% elsif page.continuation? %>
     <p class="text-center font-mono text-[11px] text-[#A8917A]">Você chegou à sua memória mais antiga.</p>
   <% end %>

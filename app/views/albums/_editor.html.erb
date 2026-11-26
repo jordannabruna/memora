@@ -2,11 +2,8 @@
     marked, the adjustments, and the photos laid out under it, with the photo picked to be moved
     (selected), if any — or, in sticker mode (sticker_mode, a StickerMode), with the slots to stick
     stickers at. Replaced as a whole after a choice (update). The adjustments sit above the
-    photos, so the first ones stay in sight while a slider previews on them. From lg up they sit
-    beside the photos instead, the controls in a column on the left and the photos taking the rest;
-    the last row takes whatever height the photos have beyond the controls, so the two control
-    sections stay together. %>
-<div id="album-editor" class="flex flex-col gap-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
+    photos, so the first ones stay in sight while a slider previews on them. %>
+<div id="album-editor" class="flex flex-col gap-6">
   <section aria-labelledby="layout-heading" class="flex flex-col gap-2.5">
     <h2 id="layout-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">Arranjo</h2>
     <%= render(LayoutPickerComponent.new(album:, memory:)) %>
@@ -17,7 +14,7 @@
     <%= render(AlbumAdjustmentsComponent.new(album:, memory:)) %>
   </section>
 
-  <section aria-labelledby="photos-heading" class="flex flex-col gap-2.5 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+  <section aria-labelledby="photos-heading" class="flex flex-col gap-2.5">
     <div class="flex items-center justify-between">
       <h2 id="photos-heading" class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
         Fotos (<%= album.media.size %>)
