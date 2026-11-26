@@ -121,7 +121,15 @@ RSpec.describe "Memories", type: :system do
     click_button "Favoritar Show no parque"
 
     expect(page).to have_css("button[aria-pressed='true']", text: "Favoritar Show no parque")
+    expect(page).to have_css("#toasts [role='status']", text: "Adicionada às favoritas.")
     expect(page.evaluate_script("window.__sameVisit")).to be(true)
+
+    click_button "Favoritar Show no parque"
+
+    expect(page).to have_css("button[aria-pressed='false']", text: "Favoritar Show no parque")
+    expect(page).to have_css("#toasts [role='status']", text: "Removida das favoritas.")
+    expect(page.evaluate_script("window.__sameVisit")).to be(true)
+    click_button "Favoritar Show no parque"
 
     click_link "Favoritas"
 

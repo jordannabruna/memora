@@ -23,12 +23,15 @@ class FavoritesController < ApplicationController
     @memory = Current.user.memories.find(params[:memory_id])
   end
 
-  # With Turbo, swaps only the star that was tapped, so the timeline keeps its scroll position;
-  # without it, back to the page the person was on.
+  # With Turbo, swaps only the star that was tapped, so the timeline keeps its scroll position,
+  # and floats a toast saying what changed; without it, back to the page the person was on, with
+  # the same message.
   def respond_with_button
+    @message = @memory.favorite? ? "Adicionada às favoritas." : "Removida das favoritas."
+
     respond_to do |format|
       format.turbo_stream { render :toggle }
-      format.html { redirect_back fallback_location: memory_path(@memory) }
+      format.html { redirect_back fallback_location: memory_path(@memory), notice: @message }
     end
   end
 end
