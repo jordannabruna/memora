@@ -6,9 +6,10 @@
       <h3 id="sticker-panel-heading" class="font-sans text-sm font-semibold text-[#FAF6EE]"><%= heading %></h3>
       <p class="mt-0.5 font-sans text-xs leading-snug text-[#D9C9A8]"><%= subheading %></p>
     </div>
-    <%# A 44px-tall target around the label. %>
+    <%# A neutral outlined button, like the reorder panel's Cancelar: going back isn't the goal here,
+        picking a sticker is. %>
     <%= link_to "Voltar", back_path,
-          class: "-mt-2.5 -mr-2 min-h-11 shrink-0 px-2 flex items-center font-sans text-sm font-medium text-[#F7CE88]",
+          class: "min-h-11 shrink-0 flex items-center rounded-xl border border-white/25 px-4 font-sans text-sm font-medium text-[#FAF6EE]",
           data: { turbo_action: "replace" } %>
   </div>
 

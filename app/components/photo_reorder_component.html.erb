@@ -26,9 +26,10 @@
           </h3>
           <p class="mt-0.5 font-sans text-xs leading-snug text-[#D9C9A8]">Toque em outra foto para trocar de lugar.</p>
         </div>
-        <%# A 44px-tall target around the label. %>
+        <%# A way out, not the panel's goal (tapping another photo is), so a neutral outlined button
+            rather than the brand color the sticker panel keeps for Concluir. %>
         <%= link_to "Cancelar", cancel_path,
-              class: "-mt-2.5 -mr-2 min-h-11 shrink-0 px-2 flex items-center font-sans text-sm font-medium text-[#F7CE88]",
+              class: "min-h-11 shrink-0 flex items-center rounded-xl border border-white/25 px-4 font-sans text-sm font-medium text-[#FAF6EE]",
               data: { turbo_action: "replace" } %>
       </div>
 

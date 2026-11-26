@@ -30,17 +30,19 @@
           <h3 id="sticker-panel-heading" class="font-sans text-sm font-semibold text-[#FAF6EE]">Adesivos</h3>
           <p class="mt-0.5 font-sans text-xs leading-snug text-[#D9C9A8]"><%= hint %></p>
         </div>
-        <%# A 44px-tall target around the label. %>
+        <%# The panel's one primary action, so it's clear where to tap when done: the only control
+            in the brand color, while the switch below stays neutral. %>
         <%= link_to "Concluir", done_path,
-              class: "-mt-2.5 -mr-2 min-h-11 shrink-0 px-2 flex items-center font-sans text-sm font-medium text-[#F7CE88]",
+              class: "min-h-11 shrink-0 flex items-center rounded-xl bg-primary px-5 font-sans text-sm font-semibold text-white shadow-[0_4px_14px_rgba(201,123,46,0.4)]",
               data: { turbo_action: "replace" } %>
       </div>
 
-      <nav aria-label="Onde colar" class="mt-3 grid grid-cols-2 gap-2">
+      <%# A segmented control: one track, the chosen side lifted in cream, the other blending in. %>
+      <nav aria-label="Onde colar" class="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white/10 p-1">
         <% targets.each do |target, label, path| %>
           <%= link_to label, path, aria: { current: (true if current?(target)) },
-                class: "min-h-11 flex items-center justify-center rounded-xl px-2 font-sans text-[13px] font-medium " \
-                       "#{current?(target) ? "bg-primary text-white" : "bg-white/10 text-[#FAF6EE]"}",
+                class: "min-h-11 flex items-center justify-center rounded-lg px-2 font-sans text-[13px] font-medium " \
+                       "#{current?(target) ? "bg-[#FAF6EE] text-[#1C1410] shadow-[0_1px_3px_rgba(0,0,0,0.25)]" : "text-[#D9C9A8]"}",
                 data: { turbo_action: "replace" } %>
         <% end %>
       </nav>
