@@ -126,6 +126,7 @@ O número do roadmap não é o id do Shortcut. Nas conversas e nos commits, usar
 - sc-287 Entrega por link temporário e expiração do pacote
 - sc-293 Exclusão de conta
 - sc-300 Janela de arrependimento na exclusão de conta
+- sc-359 Índice do pacote em PDF no lugar do HTML
 
 ## 5. Fora do escopo
 
@@ -136,7 +137,7 @@ Não são esquecimentos. Não implementar "de brinde", e registrar no texto do T
 - **Canvas com posicionamento livre** — arrastar, redimensionar e girar no toque é o maior risco do prazo. A grade pré-definida com reordenação entrega álbum apresentável sem ele
 - **Adesivo arrastável** — adesivo vai em posições fixas; sem arraste, escala, rotação ou empilhamento
 - **Ajuste de imagem por foto** — os parâmetros são do álbum. Clarear só uma foto escura não é possível
-- **Exportação renderizada** — foto com filtro e adesivo embutidos. A exportação do MVP é zip com originais e índice
+- **Exportação renderizada** — foto com filtro e adesivo embutidos. A exportação do MVP é zip com originais e índice, em JSON e em PDF. As miniaturas do PDF saem dos originais, sem ajustes nem adesivos
 - **Busca insensível a acento** — `ILIKE` puro; "ferias" não encontra "férias"
 - **Provedor de email** — o aviso de exportação pronta chega pela tela via Turbo
 
@@ -245,6 +246,8 @@ Colado na sc-256:
 
 **Nada de órfão pago no bucket.** Blobs `unattached` têm rotina de limpeza (sc-159). Derivadas antigas são purgadas quando o ajuste muda (sc-243), e uma varredura recorrente pega as que escaparem — as anteriores à sc-243 e as de um reprocessamento interrompido (sc-355). Exclusão de foto, memória ou conta purga os arquivos. Pacotes de exportação expirados são removidos por rotina.
 
+**Índice da exportação em JSON e PDF** (sc-359, no lugar do HTML da sc-282). O pacote leva, ao lado dos originais, dois índices para dois leitores. O `index.json` é a portabilidade que a LGPD pede: dados estruturados, para outro serviço ou um script. O `index.pdf` é para a pessoa: capa, uma seção por memória com textos, miniaturas e o caminho de cada original no zip, legível em qualquer celular ou computador sem extrair o pacote e sem o Memora. O HTML ficou de fora porque só funcionava com o zip inteiro extraído — aberto de dentro do zip, como acontece por padrão no Windows e no celular, as fotos não apareciam. O PDF é gerado no job da exportação, com `prawn` (o Rails não gera PDF; Ruby puro, sem dependência de sistema) e fontes TTF do design embutidas para os acentos. As miniaturas são JPEG reduzidos e sem metadados, feitos uma por vez a partir do original com shrink-on-load; uma foto que falha vira um aviso no lugar da miniatura e não derruba a exportação.
+
 **Um caminho só para apagar conta.** "Apagar agora" e o job da janela de arrependimento usam o mesmo código. Duas rotinas significam uma delas desatualizada deixando resíduo.
 
 **Privacidade.**
@@ -278,6 +281,7 @@ Colado na sc-256:
 | Autenticação | `omniauth-google-oauth2` + `omniauth-rails_csrf_protection` |
 | Storage | Active Storage com Amazon S3 (free tier de 12 meses), direct upload |
 | Imagem | libvips via `image_processing` |
+| Pacote de exportação | `rubyzip` para o zip e `prawn` para o índice em PDF — o Rails não escreve nenhum dos dois |
 | Testes | RSpec com factories |
 | Qualidade | `rubocop-rails-omakase`, erb_lint, Brakeman, bundler-audit |
 | Commits | Conventional Commits com commitlint + Husky |
