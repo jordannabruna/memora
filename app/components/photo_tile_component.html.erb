@@ -2,23 +2,24 @@
   <%# Inside the frame, so redrawing the tile also brings its proportion up to date. %>
   <div class="w-full h-full" style="<%= style %>">
     <% if @current %>
-      <%= image_tag @thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover" %>
+      <%# Done asking, but should the image fail to load, the tile loads itself again (RETRY). %>
+      <%= image_tag @thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover",
+                    data: { controller: "frame-refresh", action: RETRY_ACTIONS, **refresh_values } %>
     <% elsif @thumbnail %>
       <%# The earlier look, until the new one is generated. The mark is a thin bar along the bottom
           edge, clear of the corners and the center, where stickers and the editor's controls go. %>
-      <div class="relative w-full h-full" data-controller="frame-refresh"
-           data-frame-refresh-src-value="<%= refresh_path %>" data-frame-refresh-delay-value="<%= REFRESH_DELAYS[:earlier_look] %>">
-        <%= image_tag @thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover" %>
+      <%= tag.div class: "relative w-full h-full",
+                  data: { controller: "frame-refresh", **refresh_values(delay: REFRESH_DELAYS[:earlier_look]) } do %>
+        <%= image_tag @thumbnail, alt: alt, loading: "lazy", class: "w-full h-full object-cover", data: { action: RETRY_ACTIONS } %>
         <progress class="progress absolute inset-x-0 bottom-0 h-1 rounded-none text-white/90 bg-[#1C1410]/30"
                   aria-label="Aplicando o ajuste na foto <%= @media.position %>"></progress>
-      </div>
+      <% end %>
     <% else %>
-      <div role="status" data-controller="frame-refresh"
-           data-frame-refresh-src-value="<%= refresh_path %>" data-frame-refresh-delay-value="<%= REFRESH_DELAYS[:placeholder] %>"
-           class="w-full h-full flex flex-col items-center justify-center gap-2 text-[#A8917A]">
+      <%= tag.div role: "status", class: "w-full h-full flex flex-col items-center justify-center gap-2 text-[#A8917A]",
+                  data: { controller: "frame-refresh", **refresh_values(delay: REFRESH_DELAYS[:placeholder]) } do %>
         <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
         <span class="font-sans text-xs">Preparando foto…</span>
-      </div>
+      <% end %>
     <% end %>
   </div>
 </turbo-frame>

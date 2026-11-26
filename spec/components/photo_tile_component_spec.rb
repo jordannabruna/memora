@@ -23,7 +23,21 @@ RSpec.describe PhotoTileComponent, type: :component do
     expect(image[:src]).to include("/rails/active_storage/blobs/redirect/#{derivative.image.blob.signed_id}/")
     expect(image[:src]).not_to include(photo.file.blob.signed_id)
     expect(image[:alt]).to eq("Foto 1 de Dia no parque")
-    expect(page).to have_no_css("[data-controller='frame-refresh'], progress")
+    expect(page).to have_no_css("[data-frame-refresh-delay-value], progress")
+  end
+
+  it "has a generated photo ask for itself again only if its image fails to load, a few times, waiting longer each time" do
+    photo.file.variant(:grid).processed
+
+    render_inline(described_class.new(media: photo, memory:))
+
+    image = page.find("turbo-frame#media_#{photo.id} img")
+    expect(image["data-controller"]).to eq("frame-refresh")
+    expect(image["data-action"]).to eq("error->frame-refresh#retry load->frame-refresh#loaded")
+    expect(image["data-frame-refresh-src-value"]).to eq("/memories/#{memory.id}/media/#{photo.id}")
+    expect(image["data-frame-refresh-retry-delay-value"]).to eq("1000")
+    expect(image["data-frame-refresh-max-retries-value"]).to eq("4")
+    expect(image["data-frame-refresh-delay-value"]).to be_nil
   end
 
   describe "after the album's adjustment changes" do
@@ -39,6 +53,7 @@ RSpec.describe PhotoTileComponent, type: :component do
       expect(image[:alt]).to eq("Foto 1 de Dia no parque")
       expect(page).to have_css("progress[aria-label='Aplicando o ajuste na foto 1']")
       expect(page).to have_css("[data-controller='frame-refresh'][data-frame-refresh-delay-value='5000']")
+      expect(image["data-action"]).to eq("error->frame-refresh#retry load->frame-refresh#loaded")
       expect(page).to have_no_text("Preparando foto…")
     end
 
@@ -50,7 +65,7 @@ RSpec.describe PhotoTileComponent, type: :component do
       image = page.find("turbo-frame#media_#{photo.id} img")
       expect(image[:src]).not_to include(earlier.image.blob.signed_id)
       expect(image[:src]).to include(Media.find(photo.id).thumbnail.blob.signed_id)
-      expect(page).to have_no_css("[data-controller='frame-refresh'], progress")
+      expect(page).to have_no_css("[data-frame-refresh-delay-value], progress")
     end
   end
 end
