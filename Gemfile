@@ -55,6 +55,10 @@ gem "aws-sdk-s3", require: false
 # Builds the export package's .zip — Rails has no zip writer of its own [https://github.com/rubyzip/rubyzip]
 gem "rubyzip", "~> 3.0", require: "zip"
 
+# Builds the export package's index.pdf — Rails has no PDF writer of its own, and Prawn is pure
+# Ruby, with no system dependency for the image [https://github.com/prawnpdf/prawn]
+gem "prawn", "~> 2.5"
+
 # One JSON line per request in production, instead of Rails' multi-line default [https://github.com/roidrage/lograge]
 gem "lograge"
 # Error tracking with stacktrace and context; a no-op without SENTRY_DSN [https://docs.sentry.io/platforms/ruby/guides/rails/]
@@ -107,4 +111,8 @@ group :test do
 
   # Drives headless Chrome for Capybara system specs [https://github.com/SeleniumHQ/selenium/tree/trunk/rb]
   gem "selenium-webdriver"
+
+  # Reads the text back out of the export's index.pdf, so its specs check what the person reads.
+  # Pure Ruby, unlike poppler's pdftotext, so CI needs nothing more installed [https://github.com/yob/pdf-reader]
+  gem "pdf-reader", require: false
 end

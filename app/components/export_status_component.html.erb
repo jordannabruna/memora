@@ -6,7 +6,7 @@
   <% case state %>
   <% when :idle %>
     <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
-      Um arquivo .zip com todas as suas fotos originais, uma pasta por memória.
+      Um arquivo .zip com todas as suas fotos originais, uma pasta por memória, e um índice em PDF para ler suas memórias.
     </p>
     <%= button_to "Gerar pacote", exports_path, class: button_classes %>
   <% when :in_progress %>

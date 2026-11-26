@@ -1,4 +1,5 @@
 require "rails_helper"
+require "pdf/reader"
 
 RSpec.describe ExportPackage do
   let(:user) { create(:user) }
@@ -15,15 +16,15 @@ RSpec.describe ExportPackage do
 
   # The memories' folders and photos, without the two indexes at the root.
   def entries
-    all_entries.except("index.json", "index.html")
+    all_entries.except("index.json", "index.pdf")
   end
 
   def index_json
     JSON.parse(all_entries.fetch("index.json"))
   end
 
-  def index_html
-    Nokogiri::HTML(all_entries.fetch("index.html").force_encoding("UTF-8"))
+  def index_pdf_text
+    PDF::Reader.new(StringIO.new(all_entries.fetch("index.pdf"))).pages.map(&:text).join(" ").squish
   end
 
   def photo(memory, fixture = "photo.jpg", content_type: "image/jpeg")
@@ -142,44 +143,27 @@ RSpec.describe ExportPackage do
     end
   end
 
-  describe "index.html" do
-    it "shows each memory with its texts and its photos, by their path inside the package" do
-      memory = create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12),
-        description: "Cachoeiras.", location: "Pirenópolis, GO")
+  describe "index.pdf" do
+    it "sits at the root beside index.json, in place of the old index.html" do
+      create(:memory, user:)
+
+      described_class.new(user).write(path)
+
+      expect(all_entries.keys).to include("index.json", "index.pdf")
+      expect(all_entries.keys).not_to include("index.html")
+      expect(all_entries.fetch("index.pdf")).to start_with("%PDF-")
+    end
+
+    it "names each photo by the same path index.json gives it, which is where the original is" do
+      memory = create(:memory, user:, title: "Viagem a Pirenópolis", happened_on: Date.new(2026, 7, 12))
       photo(memory)
       create(:memory, user:, title: "Só um texto", happened_on: Date.new(2026, 8, 1))
 
       described_class.new(user).write(path)
 
-      html = index_html
-      expect(html.at_css("h1").text).to eq("Minhas memórias")
-      expect(html.css("article h2").map(&:text)).to eq([ "Viagem a Pirenópolis", "Só um texto" ])
-      expect(html.text).to include("12 jul 2026", "Pirenópolis, GO", "Cachoeiras.", "Memória sem fotos.", ExportIndex::NOTE)
-      expect(html.text).to include("Extraia o arquivo .zip inteiro antes de abrir esta página")
-
-      src = html.at_css("article img")["src"]
-      expect(src).to eq("2026-07-12%20Viagem%20a%20Piren%C3%B3polis/1%20photo.jpg")
-      expect(entries).to have_key(CGI.unescape(src.gsub("+", "%2B")))
-    end
-
-    it "stands on its own: nothing loaded from or linking to outside the package" do
-      photo(create(:memory, user:))
-
-      described_class.new(user).write(path)
-
-      html = index_html
-      urls = html.css("[src], [href]").map { |node| node["src"] || node["href"] }
-      expect(urls).to all(satisfy { |url| URI.parse(url).relative? && !url.start_with?("/") })
-      expect(html.css("script, link")).to be_empty
-    end
-
-    it "escapes what the person wrote" do
-      create(:memory, user:, title: "<script>alert(1)</script>")
-
-      described_class.new(user).write(path)
-
-      expect(index_html.css("script")).to be_empty
-      expect(index_html.at_css("article h2").text).to eq("<script>alert(1)</script>")
+      photo_path = index_json.dig("memories", 0, "photos", 0, "path")
+      expect(entries).to have_key(photo_path)
+      expect(index_pdf_text).to include("Viagem a Pirenópolis", photo_path, "Só um texto", "2 memórias · 1 foto")
     end
   end
 end

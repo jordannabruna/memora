@@ -128,7 +128,7 @@ RSpec.describe Export, type: :model do
       expect(export.package.content_type).to eq("application/zip")
     end
 
-    it "leaves no temporary file behind" do
+    it "leaves no temporary file behind — the package's or the index's thumbnails" do
       paths = []
       allow(Tempfile).to receive(:create).and_wrap_original do |original, *args, &block|
         original.call(*args) { |file| paths << file.path; block.call(file) }
@@ -136,8 +136,9 @@ RSpec.describe Export, type: :model do
 
       export.generate!
 
-      expect(paths.size).to eq(1)
-      expect(File.exist?(paths.first)).to be(false)
+      expect(paths).to include(a_string_ending_with(".zip"))
+      expect(paths.grep(/memora-thumbnail/)).not_to be_empty
+      expect(paths).to all(satisfy { |path| !File.exist?(path) })
     end
 
     it "marks the export failed, visibly, when something goes wrong, and lets the error go up" do
