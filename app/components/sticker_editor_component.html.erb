@@ -16,9 +16,8 @@
   <%# Room for the last photos to scroll out from under the panel, which is taller with the catalog. %>
   <div class="<%= mode.slot_chosen? ? "h-80" : "h-44" %>" aria-hidden="true"></div>
 
-  <%# Fixed to the viewport, so it takes the editor's column width itself rather than the screen's. %>
   <section aria-labelledby="sticker-panel-heading"
-           class="fixed inset-x-0 bottom-0 z-30 mx-auto w-full <%= helpers.screen_width_classes(:detail) %> rounded-t-2xl bg-[#1C1410] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(28,20,16,0.25)]">
+           class="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] rounded-t-2xl bg-[#1C1410] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(28,20,16,0.25)]">
     <% if error.present? %>
       <p role="alert" class="mb-3 rounded-xl bg-[#FBE3DE] px-3.5 py-2.5 font-sans text-[13px] text-[#A83D30]"><%= error %></p>
     <% end %>

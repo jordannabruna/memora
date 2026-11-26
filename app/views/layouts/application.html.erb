@@ -6,11 +6,10 @@
   <%= render "layouts/head" %>
 
   <body>
-    <%# A phone's width up to md, as the prototype draws it; from there, as wide as the screen asks
-        for with content_for(:screen_width) (ApplicationHelper#screen_width_classes), centered. No
-        padding here: a screen with a full-bleed hero (the memory detail) needs the edges, so each
-        view spaces itself. %>
-    <main class="w-full <%= screen_width_classes %> mx-auto min-h-dvh">
+    <%# The prototype only designs the product for a phone, so on a wider screen the content keeps
+        a phone's width, centered. No padding here: a screen with a full-bleed hero (the memory
+        detail) needs the edges, so each view spaces itself. %>
+    <main class="w-full max-w-[430px] mx-auto min-h-dvh">
       <%= yield %>
     </main>
   </body>
