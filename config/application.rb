@@ -42,6 +42,12 @@ module Memora
     config.i18n.default_locale = :"pt-BR"
     config.i18n.fallbacks = [ :en ]
 
+    # How long the storage service's URL an image redirects to stays valid. The browser follows it
+    # right away, so a minute is plenty, and a URL copied from the network tab stops working almost
+    # at once; the app's own link only redirects for the file's owner (OwnedBlobAccess). The export
+    # download sets its own (Exports::DownloadsController::URL_EXPIRES_IN).
+    config.active_storage.service_urls_expire_in = 1.minute
+
     # Don't generate system test files.
     config.generators.system_tests = nil
 
