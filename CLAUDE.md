@@ -93,7 +93,7 @@ Conscious cuts (see `docs/kickoff.md` §5) — don't build these "for free" alon
 - No free-form positioning canvas (drag/resize/rotate). Grid layouts with reordering are the whole MVP.
 - No draggable stickers — fixed slots only, no drag, scale, rotation, or stacking.
 - No per-photo adjustments — brightness/contrast/saturation/filter are album-level, not photo-level.
-- No rendered export — the export is a zip of originals plus an index, not photos with filters/stickers baked in.
+- No rendered export — the export is a zip of originals plus an index (index.json and index.pdf, whose thumbnails come from the originals), not photos with filters/stickers baked in.
 - No accent-insensitive search — plain `ILIKE`.
 - No email delivery — export-ready notices arrive in the UI via Turbo.
 

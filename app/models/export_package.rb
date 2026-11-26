@@ -1,8 +1,9 @@
 # Builds the export's .zip: everything the person uploaded, in the quality they uploaded it, one
 # folder per memory. Originals only — derivatives are the product's convenience, not the person's
 # data. Each photo is streamed from the storage service into the zip in chunks, one at a time, so
-# memory stays flat however large the collection is. At the root go index.json and index.html
-# (ExportIndex): what turns a pile of files back into memories — titles, dates, places, texts.
+# memory stays flat however large the collection is. At the root go index.json (ExportIndex), for
+# programs, and index.pdf (ExportPdf), for the person: what turns a pile of files back into
+# memories — titles, dates, places, texts.
 #
 # It only knows where to write. Today that's a temporary file on local disk (Export#generate!);
 # streaming straight to the storage service, for collections too large for the instance's disk,
@@ -57,12 +58,13 @@ class ExportPackage
     end
   end
 
-  # The two indexes at the root of the package. Compressed, unlike the photos: text shrinks well.
+  # The two indexes at the root of the package. Compressed, unlike the photos: the JSON is text,
+  # which shrinks well.
   def write_index(zip, index)
     zip.put_next_entry("index.json")
     zip.write(index.to_json)
-    zip.put_next_entry("index.html")
-    zip.write(index.to_html)
+    zip.put_next_entry("index.pdf")
+    zip.write(ExportPdf.new(@user, index).render)
   end
 
   # "2026-07-12 Viagem a Pirenópolis": the date first, so the folders sort as the memories happened.
