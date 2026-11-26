@@ -45,6 +45,18 @@
   --font-mono: "DM Mono", "Courier New", monospace;
 }
 
+/* Tailwind v4's reset gives buttons the default arrow, which reads as "not clickable" on a computer.
+   Everything that does something when clicked gets the pointing hand back, unless it's disabled. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  input:is([type="submit"], [type="button"], [type="reset"]):not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* A toast (ToastComponent) slides in from the top of the column and fades out when it leaves;
    whoever prefers reduced motion gets it without either movement. */
 @keyframes toast-in {
