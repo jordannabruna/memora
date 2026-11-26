@@ -15,3 +15,8 @@ Rails.application.config.to_prepare do
     end
   end
 end
+
+# A variant's record only commits once its file is stored (StoredVariantRecord explains why).
+Rails.application.config.to_prepare do
+  ActiveStorage::VariantWithRecord.prepend(StoredVariantRecord)
+end
