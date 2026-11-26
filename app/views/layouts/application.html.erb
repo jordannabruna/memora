@@ -20,5 +20,8 @@
     <main class="w-full max-w-[430px] mx-auto min-h-dvh">
       <%= yield %>
     </main>
+
+    <%# Asked before anything that can't be undone, for every data-turbo-confirm in the app. %>
+    <%= render(ConfirmDialogComponent.new) %>
   </body>
 </html>

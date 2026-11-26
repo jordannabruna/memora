@@ -122,7 +122,8 @@
     <%= button_to memory_path(@memory), method: :delete,
           form_class: "mt-4 pt-4 border-t border-base-300",
           class: "w-full min-h-11 flex items-center justify-center gap-2 rounded-xl font-sans text-sm font-medium text-error",
-          form: { data: { turbo_confirm: memory_deletion_confirmation(@memory) } } do %>
+          form: { data: { turbo_confirm: memory_deletion_confirmation(@memory),
+                          confirm_accept: "Apagar", confirm_cancel: "Manter memória" } } do %>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="3 6 5 6 21 6"></polyline>
         <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>

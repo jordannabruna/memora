@@ -6,6 +6,7 @@
     Locals: categories. %>
 <% categories.each do |category| %>
   <%= form_with url: category_path(category), method: :delete, id: dom_id(category, :delete),
-        data: { turbo_confirm: "Excluir a categoria “#{category.name}”? As memórias dela continuam guardadas, só ficam sem categoria." } do %>
+        data: { turbo_confirm: "Excluir a categoria “#{category.name}”? As memórias dela continuam guardadas, só ficam sem categoria.",
+                confirm_accept: "Excluir", confirm_cancel: "Manter categoria" } do %>
   <% end %>
 <% end %>

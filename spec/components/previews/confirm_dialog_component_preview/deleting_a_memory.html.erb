@@ -1,0 +1,9 @@
+<%# A GET back to this same preview: confirming only reloads it. %>
+<form action="" method="get"
+      data-turbo-confirm="<%= question %>"
+      <%= tag.attributes(data: { confirm_accept: accept, confirm_cancel: cancel }.compact) %>
+      class="p-4">
+  <button type="submit" class="w-full min-h-11 rounded-xl font-sans text-sm font-medium text-error border border-base-300">
+    <%= label %>
+  </button>
+</form>
