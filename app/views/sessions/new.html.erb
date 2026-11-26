@@ -48,7 +48,10 @@
 
       <%# Why the last sign-in attempt didn't go through (Sessions::FailuresController), or where the
           account's deletion stands (AccountDeletionsController, AccountDeletions::ErasuresController). Sits in the free space under the
-          logo, outside the CTA grid, so no button moves when it shows. %>
+          logo, outside the CTA grid, so no button moves when it shows. Not a toast, like the rest
+          of the app's notices: here it's the reason the person is looking at this screen (a failed
+          sign-in, an account on its way out), so it stays until they leave, part of the screen's
+          own dark layout. %>
       <% if (message = flash[:alert] || flash[:notice]) %>
         <p role="status" class="mt-6 font-sans text-sm text-base-100 bg-white/10 border border-white/15 rounded-xl px-4 py-3">
           <%= message %>

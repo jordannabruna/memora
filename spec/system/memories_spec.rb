@@ -90,8 +90,12 @@ RSpec.describe "Memories", type: :system do
     click_button "Guardar"
 
     expect(page).to have_css("h1", text: "Viagem a Pirenópolis")
-    expect(page).to have_text("Memória atualizada.")
+    expect(page).to have_css("#toasts [role='status']", text: "Memória atualizada.")
     expect(page).to have_text("Pirenópolis, Goiás")
+
+    within("#toasts") { click_button "Fechar aviso" }
+
+    expect(page).to have_no_text("Memória atualizada.")
   end
 
   it "chooses the cover among the album's photos without losing what was typed" do

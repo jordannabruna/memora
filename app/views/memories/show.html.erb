@@ -47,13 +47,8 @@
   </div>
 
   <div class="flex flex-col gap-[18px] px-5 pt-5 pb-10">
-    <% if notice %>
-      <p role="status" class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3">
-        <%= notice %>
-      </p>
-    <% end %>
-
-    <%# Files of the last upload that didn't become photos, each with its reason. %>
+    <%# Files of the last upload that didn't become photos, each with its reason. Kept in the page
+        rather than in a toast: it's a list to read and act on, and it mustn't go away on its own. %>
     <% if flash[:rejected_files] %>
       <div role="alert" class="font-sans text-sm text-error bg-[#FAE8E4] rounded-xl px-4 py-3">
         <p class="font-semibold">Não foi possível adicionar:</p>
