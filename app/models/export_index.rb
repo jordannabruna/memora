@@ -1,13 +1,13 @@
-# The index of an export package, in two forms for two readers. index.json is the structured data —
-# to import elsewhere someday, migrate to another service or read with a script. index.html is for
-# the person: open it from the unzipped folder and see the collection, photos beside their texts,
-# with no need of Memora for anything. Without an index the package is a pile of images; with it,
-# every file is back with its title, date, place and story.
+# The structured index of an export package, index.json: the data to import elsewhere someday,
+# migrate to another service or read with a script — what the LGPD's portability asks for. Without
+# an index the package is a pile of images; with it, every file is back with its title, date, place
+# and story. The same collection for the person to read is index.pdf (ExportPdf), built from the
+# same entries.
 #
-# Photos are referenced by their path inside the package, relative to the index, so it works
-# offline and after the folder is moved — a link to Memora would defeat the purpose of exporting.
-# A memory without photos is in the index all the same: it's a valid record, and leaving it out
-# would lose something the person wrote.
+# Photos are referenced by their path inside the package, so the index works offline and after the
+# folder is moved — a link to Memora would defeat the purpose of exporting. A memory without photos
+# is in the index all the same: it's a valid record, and leaving it out would lose something the
+# person wrote.
 class ExportIndex
   # A memory and where its photos went in the package.
   Entry = Data.define(:memory, :photos)
@@ -18,8 +18,9 @@ class ExportIndex
   # Bumped if the JSON's shape ever changes in a way a reader would need to know about.
   VERSION = 1
 
-  # Said in both indexes: someone who exports and finds the photo without the filter they had set
-  # shouldn't think something broke. The package carries the originals (kickoff §5).
+  # Said in both indexes, index.json and index.pdf: someone who exports and finds the photo without
+  # the filter they had set shouldn't think something broke. The package carries the originals
+  # (kickoff §5).
   NOTE = "As fotos são os arquivos originais, como foram enviados. Os ajustes do álbum (brilho, " \
     "contraste, saturação e filtro), o layout e os adesivos aplicados no Memora não estão nas imagens.".freeze
 
@@ -41,20 +42,9 @@ class ExportIndex
     )
   end
 
-  # index.html's contents: a page standing on its own, styles inline and nothing loaded from outside.
-  def to_html
-    ApplicationController.render(template: "exports/package_index", layout: false, locals: { index: self })
-  end
-
-  # How many photos the package has, for the page's summary.
+  # How many photos the package has, for index.pdf's cover.
   def photo_count
     entries.sum { |entry| entry.photos.size }
-  end
-
-  # A path in the package as a relative URL: each segment percent-encoded, so spaces, accents and
-  # "#" in titles and file names don't break the link.
-  def self.href(path)
-    path.split("/").map { |segment| ERB::Util.url_encode(segment) }.join("/")
   end
 
   private
