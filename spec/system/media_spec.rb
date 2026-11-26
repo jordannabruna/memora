@@ -56,6 +56,23 @@ RSpec.describe "Media", type: :system do
     expect(page).to have_no_text("Preparando foto…")
   end
 
+  it "recovers a photo whose image failed to load, without the page being reloaded" do
+    file = create(:media, album: memory.album).file.variant(:grid).processed.image.blob
+    stored = file.download
+    file.service.delete(file.key)
+
+    visit memory_path(memory)
+
+    # The image failed, and the tile is waiting to ask for itself again.
+    expect(page).to have_css("ul turbo-frame[data-frame-refresh-attempts] img")
+    expect(page.evaluate_script("document.querySelector('ul img').naturalWidth")).to eq(0)
+
+    file.service.upload(file.key, StringIO.new(stored))
+
+    expect(page).to have_no_css("turbo-frame[data-frame-refresh-attempts]", wait: 10)
+    expect(page.evaluate_script("document.querySelector('ul img').naturalWidth")).to be > 0
+  end
+
   it "adds a photo taken with the camera to an album that already has some" do
     create(:media, album: memory.album)
     visit memory_path(memory)
