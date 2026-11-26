@@ -13,6 +13,10 @@
 #
 # Built only inside the export's background job (ExportPackage), never in a request.
 class ExportPdf
+  # The cover's export date is the person's day, not UTC's: the app runs in UTC, and after 21h in
+  # Brasília UTC is already on the next day.
+  TIME_ZONE = "America/Sao_Paulo"
+
   # The thumbnail's longest side, in pixels: sharp at the grid's size, even printed, while hundreds
   # of photos still add up to a PDF of a few tens of megabytes.
   THUMBNAIL_SIZE = 600
@@ -92,7 +96,7 @@ class ExportPdf
 
     pdf.font("Playfair Display") { pdf.text @user.name, size: 22, color: COLORS[:text] } if @user.name.present?
     pdf.move_down 8
-    pdf.text "Exportado em #{I18n.l(Date.current, format: :long)}", size: 11, color: COLORS[:text_secondary]
+    pdf.text "Exportado em #{I18n.l(Time.current.in_time_zone(TIME_ZONE).to_date, format: :long)}", size: 11, color: COLORS[:text_secondary]
     pdf.text summary, size: 11, color: COLORS[:text_secondary]
 
     pdf.move_down 48

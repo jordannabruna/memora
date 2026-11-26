@@ -25,10 +25,11 @@ RSpec.describe ExportPdf do
     reader(*entries).pages.map(&:text).join("\n").squish
   end
 
-  it "opens with a cover: the product, whose collection, when it was exported and how much it holds" do
+  it "opens with a cover: the product, whose collection, when it was exported (the person's day) and how much it holds" do
     memory = create(:memory, user:, title: "Viagem a Pirenópolis")
 
-    travel_to Date.new(2026, 11, 25) do
+    # 22h in Brasília on the 25th, already the 26th in UTC.
+    travel_to Time.utc(2026, 11, 26, 1, 0) do
       cover = reader(entry(memory, photo("a/1 photo.jpg"), photo("a/2 photo.png", "photo.png", content_type: "image/png")))
         .pages.first.text.squish
 
