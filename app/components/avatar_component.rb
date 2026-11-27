@@ -14,9 +14,10 @@ class AvatarComponent < ViewComponent::Base
     @user.avatar_thumbnail
   end
 
-  # The fallback: the name's first letter, or nothing when there is no name either.
+  # The fallback: the name's first letter, or nothing when there is no name either. The saved name,
+  # not one being edited: the profile redrawn with a name it just refused (blank) keeps its letter.
   def initial
-    @user.name.to_s.strip.first&.upcase
+    @user.name_in_database.to_s.strip.first&.upcase
   end
 
   # The circle's size, inline since it varies per use.
