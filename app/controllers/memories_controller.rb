@@ -61,12 +61,13 @@ class MemoriesController < ApplicationController
   #
   # Reports memory_revisited, the signal that the product keeps its promise: coming back, not
   # creating. Landing here from the app's own redirects — right after saving the memory or adding
-  # photos, which always carry a flash message — is the same visit continuing, not a return.
+  # photos, which always carry a flash message — is the same visit continuing, not a return. So is
+  # the page asking for itself to bring in the cover still being prepared (a Turbo Frame request).
   def show
     @memory = Current.user.memories.includes(album: [ *Album::GRID_PRELOAD, { cover: Media::FILE_PRELOAD } ])
       .find(params[:id])
 
-    Analytics.capture(Current.user, "memory_revisited") if flash.empty?
+    Analytics.capture(Current.user, "memory_revisited") if flash.empty? && !turbo_frame_request?
   end
 
   # The same form as creation, filled with the memory: a wrong date, a title typed in a hurry, a
