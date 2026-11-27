@@ -18,6 +18,22 @@ RSpec.describe ExportStatusComponent, type: :component do
     expect(page).to have_no_button
   end
 
+  it "asks for its own state while in progress, in case the broadcast that it's ready was missed" do
+    export = build_stubbed(:export, status: :processing, updated_at: Time.current)
+
+    render_inline(described_class.new(export:))
+
+    expect(page).to have_css("turbo-frame#export_status[target='_top']")
+    expect(page).to have_css("[data-controller='frame-refresh'][data-frame-refresh-src-value='/exports/#{export.id}']")
+    expect(page).to have_css("[data-frame-refresh-delay-value='5000'][data-frame-refresh-max-refreshes-value='120']")
+  end
+
+  it "stops asking once the package is ready" do
+    render_inline(described_class.new(export: build_stubbed(:export, status: :completed, expires_at: 7.days.from_now)))
+
+    expect(page).to have_no_css("[data-controller='frame-refresh']")
+  end
+
   it "counts the days left to download in whole days, never below one" do
     freeze_time do
       render_inline(described_class.new(export: build_stubbed(:export, status: :completed, expires_at: 6.days.from_now + 1.hour)))

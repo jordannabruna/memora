@@ -32,9 +32,10 @@ Rails.application.routes.draw do
     resource :erasure, only: :create, module: :account_deletions
   end
 
-  # Asking for a package of everything kept (built in the background), and downloading it once
-  # ready — the download a resource of its own under the export.
-  resources :exports, only: :create do
+  # Asking for a package of everything kept (built in the background), its state (show, which the
+  # screen asks for while the package is being prepared), and downloading it once ready — the
+  # download a resource of its own under the export.
+  resources :exports, only: %i[create show] do
     resource :download, only: :show, module: :exports
   end
 
