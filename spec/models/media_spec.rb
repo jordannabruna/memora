@@ -86,7 +86,7 @@ RSpec.describe Media, type: :model do
 
         expect { first.swap_with(photos[2]) }.to raise_error(ActiveRecord::RecordNotFound)
         expect(album.media.reload).to eq([ photos[0], photos[1], photos[3] ])
-        expect(album.media.map(&:position)).to eq([ 1, 2, 4 ])
+        expect(album.media.map(&:position)).to eq([ 1, 2, 3 ])
       end
     end
 
@@ -120,8 +120,8 @@ RSpec.describe Media, type: :model do
       end
     end
 
-    it "closes the gaps deleted photos left, numbering the album 1, 2, 3 again" do
-      photos[1].destroy!
+    it "closes gaps left before deleting closed them, numbering the album 1, 2, 3 again" do
+      photos[1].delete
       expect(album.media.reload.map(&:position)).to eq([ 1, 3, 4 ])
 
       last.move_to_start
@@ -215,6 +215,41 @@ RSpec.describe Media, type: :model do
     end
   end
 
+  describe "deleting a photo" do
+    it "pulls the photos after it back one place, so the album stays numbered without gaps" do
+      album = create(:memory).album
+      first, second, third = create_list(:media, 3, album:)
+
+      second.destroy!
+
+      expect([ first.reload.position, third.reload.position ]).to eq([ 1, 2 ])
+      expect(create(:media, album:).position).to eq(3)
+    end
+  end
+
+  describe "#unprocessable?" do
+    it "is false until the file has been analyzed" do
+      photo = create(:media)
+      photo.file.blob.update!(metadata: { identified: true })
+
+      expect(Media.find(photo.id)).not_to be_unprocessable
+    end
+
+    it "is false for a file analyzed with its width and height" do
+      photo = create(:media)
+      photo.file.blob.update!(metadata: { identified: true, analyzed: true, width: 4, height: 3 })
+
+      expect(Media.find(photo.id)).not_to be_unprocessable
+    end
+
+    it "is true for a file analyzed without them, one libvips couldn't open" do
+      photo = create(:media)
+      photo.file.blob.update!(metadata: { identified: true, analyzed: true })
+
+      expect(Media.find(photo.id)).to be_unprocessable
+    end
+  end
+
   describe "file" do
     it "is required" do
       photo = build(:media, file: nil)
@@ -239,6 +274,17 @@ RSpec.describe Media, type: :model do
       photo = build(:media, file: uploaded_blob("not_an_image.jpg", filename: "foto.jpg", content_type: "image/jpeg"))
 
       expect(photo).not_to be_valid
+    end
+
+    it "refuses plain text named and declared as a JPEG, which has no signature to identify it by" do
+      photo = build(:media, file: uploaded_blob("plain_text.jpg", content_type: "image/jpeg"))
+
+      expect(photo).not_to be_valid
+      expect(photo.errors[:file]).to include("não é uma imagem JPEG, PNG ou WebP")
+    end
+
+    it "accepts WebP, told by its RIFF header" do
+      expect(build(:media, file: uploaded_blob("photo.webp", content_type: "image/webp"))).to be_valid
     end
 
     describe "a PNG's resolution, since a PNG is never decoded already shrunk" do
@@ -269,10 +315,20 @@ RSpec.describe Media, type: :model do
 
       it "never measures a JPEG, which is decoded already shrunk whatever its size" do
         jpeg = uploaded_blob
-        allow(jpeg).to receive(:download_chunk)
+        allow(jpeg).to receive(:download_chunk).and_call_original
+        allow(jpeg).to receive(:download)
 
         expect(build(:media, file: jpeg)).to be_valid
-        expect(jpeg).not_to have_received(:download_chunk)
+        expect(jpeg).to have_received(:download_chunk).with(0...24).once
+        expect(jpeg).not_to have_received(:download)
+      end
+
+      it "measures a PNG named and declared as a JPEG, going by its bytes" do
+        disguised = uploaded_blob("over_25_megapixels.png", filename: "foto.jpg", content_type: "image/jpeg")
+        photo = build(:media, file: disguised)
+
+        expect(photo).not_to be_valid
+        expect(photo.errors[:file]).to include("tem mais de 25 megapixels, o máximo para PNG. Salve em JPEG para enviar")
       end
     end
 

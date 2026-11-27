@@ -200,7 +200,10 @@ export default class extends Controller {
       return `Envie até ${this.maxFilesValue} fotos por vez. Você escolheu ${files.length}.`
     }
 
-    const notAnImage = files.find((file) => !this.contentTypesValue.includes(file.type))
+    const headers = await Promise.all(files.map((file) => this.headerOf(file)))
+
+    const notAnImage = files.find((file, i) =>
+      !this.contentTypesValue.includes(file.type) || !this.contentTypesValue.includes(this.imageTypeOf(headers[i])))
     if (notAnImage) return `“${notAnImage.name}” não é uma imagem JPEG, PNG ou WebP.`
 
     const megabytes = Math.round(this.maxFileSizeValue / (1024 * 1024))
@@ -208,24 +211,35 @@ export default class extends Controller {
     if (tooLarge) return `“${tooLarge.name}” tem mais de ${megabytes} MB.`
 
     const megapixels = Math.round(this.maxPngPixelsValue / 1000000)
-    const tooManyPixels = await this.pngOverPixelLimit(files)
+    const tooManyPixels = files.find((file, i) => this.pngPixels(headers[i]) > this.maxPngPixelsValue)
     if (tooManyPixels) return `“${tooManyPixels.name}” tem mais de ${megapixels} megapixels, o máximo para PNG. Salve em JPEG para enviar.`
 
     return null
   }
 
-  // The first file that is a PNG with more pixels than the server accepts, or undefined. Goes by
-  // the file's own first bytes, whatever its name says, and reads only those 24: decoding a huge
-  // image just to measure it could take the phone's browser down, the very thing the limit spares
-  // the server.
-  async pngOverPixelLimit(files) {
-    for (const file of files) {
-      const header = new DataView(await file.slice(0, 24).arrayBuffer())
-      const png = header.byteLength === 24 &&
-        header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a && // the signature
-        header.getUint32(12) === 0x49484452 // "IHDR", holding width and height
-      if (png && header.getUint32(16) * header.getUint32(20) > this.maxPngPixelsValue) return file
-    }
+  // The file's first 24 bytes, which are enough to tell what it is and, for a PNG, how many pixels
+  // it has. Only those are read: decoding a huge image just to look at it could take the phone's
+  // browser down, the very thing the limits spare the server.
+  async headerOf(file) {
+    return new DataView(await file.slice(0, 24).arrayBuffer())
+  }
+
+  // What the bytes say the file is — "image/jpeg", "image/png" or "image/webp" — or null. The name
+  // and the type the browser guesses from it say nothing about the content: a text file renamed
+  // photo.jpg would otherwise be uploaded, and the server, which checks the same bytes, refuse it.
+  imageTypeOf(header) {
+    if (header.byteLength >= 3 && header.getUint16(0) === 0xffd8 && header.getUint8(2) === 0xff) return "image/jpeg"
+    if (header.byteLength >= 8 && header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a) return "image/png"
+    if (header.byteLength >= 12 && header.getUint32(0) === 0x52494646 && header.getUint32(8) === 0x57454250) return "image/webp" // "RIFF" … "WEBP"
+    return null
+  }
+
+  // How many pixels a PNG has, from the IHDR chunk right after its signature, or 0 for any other
+  // file — JPEG and WebP are decoded already shrunk, so their resolution costs the server nothing.
+  pngPixels(header) {
+    const png = header.byteLength === 24 && this.imageTypeOf(header) === "image/png" &&
+      header.getUint32(12) === 0x49484452 // "IHDR", holding width and height
+    return png ? header.getUint32(16) * header.getUint32(20) : 0
   }
 
   show(message) {

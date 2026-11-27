@@ -11,7 +11,18 @@ RSpec.describe PhotoTileComponent, type: :component do
     expect(page).to have_css("[role=status]", text: "Preparando foto…")
     expect(page).to have_css("[data-controller='frame-refresh'][data-frame-refresh-src-value='/memories/#{memory.id}/media/#{photo.id}']")
     expect(page).to have_css("[data-frame-refresh-delay-value='3000']")
+    expect(page).to have_css("[data-frame-refresh-max-refreshes-value='100']")
     expect(page).to have_no_css("img")
+  end
+
+  it "says the photo couldn't be prepared, and stops asking, once its analysis found a file libvips can't open" do
+    photo.file.blob.update!(metadata: { identified: true, analyzed: true })
+
+    render_inline(described_class.new(media: Media.find(photo.id), memory:))
+
+    expect(page).to have_css("[role=status]", text: "Não foi possível preparar esta foto.")
+    expect(page).to have_no_text("Preparando foto…")
+    expect(page).to have_no_css("[data-controller='frame-refresh']")
   end
 
   it "shows the variant's own file, never the original, once it has been generated" do

@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Makes the turbo-frame around this element load itself again. It sits on content that is only a
 // stand-in — a photo still being prepared, or the earlier look of a photo whose new one is — so the
 // frame keeps asking, every `delay` milliseconds, until the server answers with the real thing,
-// which no longer asks.
+// which no longer asks — or until it has asked `maxRefreshes` times, when given, and gives up.
 //
 // It also recovers a photo whose image fails to load (the `retry` action, on the image's error):
 // the frame loads itself again after a short wait that doubles each time, up to a few attempts,
@@ -17,6 +17,7 @@ export default class extends Controller {
   static values = {
     src: String,
     delay: Number,
+    maxRefreshes: Number,
     retryDelay: { type: Number, default: 1000 },
     maxRetries: { type: Number, default: 4 }
   }
@@ -29,7 +30,7 @@ export default class extends Controller {
   connect() {
     this.frame = this.element.closest("turbo-frame")
     this.frame?.addEventListener("turbo:before-frame-render", this.waitForImage)
-    if (this.hasDelayValue) this.timer = setTimeout(() => this.refresh(), this.delayValue)
+    if (this.hasDelayValue && !this.refreshedEnough) this.timer = setTimeout(() => this.ask(), this.delayValue)
 
     const image = this.image
     if (image?.complete && image.getAttribute("src") && !image.naturalWidth) this.retry()
@@ -38,6 +39,22 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this.timer)
     this.frame?.removeEventListener("turbo:before-frame-render", this.waitForImage)
+  }
+
+  // Asks for the stand-in again, counting the times on the frame, which outlives each answer.
+  ask() {
+    if (this.frame) this.frame.dataset.frameRefreshCount = this.refreshCount + 1
+    this.refresh()
+  }
+
+  // How many times the frame has asked for itself on its own so far.
+  get refreshCount() {
+    return Number(this.frame?.dataset.frameRefreshCount || 0)
+  }
+
+  // Whether the frame has asked as many times as it may.
+  get refreshedEnough() {
+    return this.hasMaxRefreshesValue && this.refreshCount >= this.maxRefreshesValue
   }
 
   // Loads the frame again from where the tile asks for itself.

@@ -9,11 +9,19 @@
 #
 # Whatever it shows, an image that fails to load doesn't leave the tile broken: it asks for itself
 # again a few times, waiting longer each time (RETRY).
+#
+# A photo whose file libvips couldn't open (Media#unprocessable?) will never have a derivative: the
+# tile says so, and stops asking, rather than showing "Preparando foto…" forever.
 class PhotoTileComponent < ViewComponent::Base
   # How often a tile that is still waiting asks for itself again, in milliseconds. A tile showing
   # the earlier look asks less often than the placeholder: it already has a photo on screen, and
   # every request competes for the server's little CPU with the job generating the new look.
   REFRESH_DELAYS = { placeholder: 3000, earlier_look: 5000 }.freeze
+
+  # How many times a waiting tile asks for itself before it gives up: about five minutes of the
+  # placeholder's delay. Past that, something other than a slow queue is wrong, and a tile that
+  # kept asking would only spend the server's CPU; reloading the page starts it over.
+  MAX_REFRESHES = 100
 
   # How a tile whose image fails to load recovers on its own, instead of staying broken until the
   # page is reloaded: it asks for itself again after the first delay, in milliseconds, doubling it
@@ -37,6 +45,7 @@ class PhotoTileComponent < ViewComponent::Base
   def before_render
     @thumbnail = @media.thumbnail
     @current = @thumbnail.present? && @media.derivative_ready?
+    @failed = @thumbnail.nil? && @media.unprocessable?
   end
 
   # The tile's own proportion, as CSS, when it keeps one. Redrawn with the tile, so it becomes the
@@ -56,6 +65,7 @@ class PhotoTileComponent < ViewComponent::Base
   def refresh_values(delay: nil)
     {
       frame_refresh_src_value: refresh_path, frame_refresh_delay_value: delay,
+      frame_refresh_max_refreshes_value: (MAX_REFRESHES if delay),
       frame_refresh_retry_delay_value: RETRY[:delay], frame_refresh_max_retries_value: RETRY[:max]
     }.compact
   end
