@@ -5,7 +5,7 @@
 <html lang="pt-BR" data-theme="memora">
   <%= render "layouts/head" %>
 
-  <body>
+  <body data-controller="field-validation">
     <%# Where every toast floats: the flash's on a full page load, and those a Turbo Stream appends
         (ApplicationHelper#turbo_stream_toast). Fixed over the top of the same phone column as the
         content, and transparent to taps, so only the toasts themselves catch them. %>

@@ -53,10 +53,11 @@
         <% end %>
         <%= form.text_field :confirmation, value: nil, required: true, autocomplete: "off", autocapitalize: "characters", spellcheck: false,
               pattern: word.chars.map { |char| "[#{char.downcase}#{char}]" }.join, title: "Digite #{word}",
+              data: { validation_message: "Digite #{word} para apagar a conta." },
               aria: { invalid: @confirmation_failed.present?, describedby: ("confirmation_error" if @confirmation_failed) },
-              class: "w-full rounded-[10px] border-[1.5px] #{@confirmation_failed ? "border-error" : "border-base-300"} bg-white px-3.5 py-3 font-mono text-base text-base-content" %>
+              class: "w-full rounded-[10px] border-[1.5px] #{@confirmation_failed ? "border-error" : "border-base-300"} bg-white px-3.5 py-3 font-mono text-base text-base-content outline-none focus:border-primary" %>
         <% if @confirmation_failed %>
-          <p id="confirmation_error" role="alert" class="mt-1.5 font-sans text-xs text-error">Digite <%= word %> para apagar a conta.</p>
+          <p id="confirmation_error" role="alert" class="mt-1.5 font-sans text-[13px] text-error">Digite <%= word %> para apagar a conta.</p>
         <% end %>
       </div>
 
