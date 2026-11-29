@@ -17,9 +17,14 @@
   chip_idle = "#{chip} bg-base-200 text-[#6B5744]"
   chip_active = "#{chip} bg-primary text-white"
   field_label = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
+  month_field = "w-full min-h-11 bg-base-200 rounded-[10px] px-3 font-sans text-base text-base-content outline-none " \
+    "border-[1.5px] border-transparent focus:border-primary data-empty:text-[#A8917A]"
 %>
 <%= form_with url: root_path, method: :get, role: "search", class: "flex flex-col gap-1 pb-4",
-      data: { controller: "clean-query", action: "submit->clean-query#submit" } do |form| %>
+      data: { controller: "clean-query period-filter", action: "submit->period-filter#check submit->clean-query#submit" } do |form| %>
+  <%# The form's default button, so Enter in the search field submits as a search and never as
+      "Aplicar período", which would otherwise be the first button and so the one Enter presses. %>
+  <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Buscar</button>
   <% if filter.category %>
     <%= hidden_field_tag :category, filter.category.id, id: nil %>
   <% end %>
@@ -84,35 +89,41 @@
     <% end %>
   </nav>
 
-  <%# Closed even while a period is applied: its summary already says which, and the open panel
-      would push the timeline down a phone's whole screen. %>
-  <details class="px-4">
-    <summary class="inline-flex items-center gap-1.5 min-h-11 cursor-pointer list-none font-sans text-[13px] font-medium text-[#6B5744] [&::-webkit-details-marker]:hidden">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
-      </svg>
-      Período<% if filter.period? %>: <span class="text-primary"><%= timeline_period_label(filter) %></span><% end %>
+  <%# A chip like the ones above, filled while a period is applied. Closed even then: its label
+      already says which period, and the open panel would push the timeline down a phone's whole
+      screen. The focus ring is the app's, around the chip, not the browser's box around the row. %>
+  <details class="group px-4">
+    <summary class="group/summary inline-flex items-center min-h-11 cursor-pointer list-none outline-none [&::-webkit-details-marker]:hidden">
+      <span class="<%= filter.period? ? chip_active : chip_idle %> group-focus-visible/summary:ring-2 group-focus-visible/summary:ring-primary group-focus-visible/summary:ring-offset-2 group-focus-visible/summary:ring-offset-base-100">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        Período<% if filter.period? %>: <%= timeline_period_label(filter) %><% end %>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="transition-transform group-open:rotate-180">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </span>
     </summary>
 
-    <div class="flex flex-col gap-2.5 pt-1">
-      <div class="flex gap-2.5">
+    <div class="flex flex-col gap-2.5 pt-1.5 pb-1">
+      <div class="flex gap-2.5" data-period-filter-target="fields">
         <div class="flex-1 min-w-0">
           <%= form.label :from, "De", class: field_label %>
-          <%= form.month_field :from, value: filter.from&.strftime(TimelineFilter::MONTH_FORMAT),
-                class: "w-full min-h-11 bg-base-200 rounded-[10px] px-3 font-sans text-base text-base-content outline-none border-[1.5px] border-transparent focus:border-primary" %>
+          <%= form.month_field :from, value: filter.from&.strftime(TimelineFilter::MONTH_FORMAT), class: month_field,
+                data: { period_filter_target: "from", action: "input->period-filter#markEmpty change->period-filter#markEmpty" } %>
         </div>
         <div class="flex-1 min-w-0">
           <%= form.label :to, "Até", class: field_label %>
-          <%= form.month_field :to, value: filter.to&.strftime(TimelineFilter::MONTH_FORMAT),
-                class: "w-full min-h-11 bg-base-200 rounded-[10px] px-3 font-sans text-base text-base-content outline-none border-[1.5px] border-transparent focus:border-primary" %>
+          <%= form.month_field :to, value: filter.to&.strftime(TimelineFilter::MONTH_FORMAT), class: month_field,
+                data: { period_filter_target: "to", action: "input->period-filter#markEmpty change->period-filter#markEmpty" } %>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <%= form.button "Aplicar período", name: nil,
+        <%= form.button "Aplicar período", name: nil, data: { period_filter_target: "apply" },
               class: "min-h-11 px-4 rounded-xl bg-primary text-white font-sans text-sm font-medium" %>
         <% if filter.period? %>
           <%= link_to "Limpar período", root_path(filter.to_params(from: nil, to: nil)),

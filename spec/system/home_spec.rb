@@ -136,6 +136,23 @@ RSpec.describe "Home", type: :system do
     expect(current_params).to eq("from" => "2026-01", "q" => "praia")
   end
 
+  it "asks for a month when the period is applied empty, without getting in the way of a search" do
+    sign_in
+    create(:memory, user: User.last, title: "Praia em julho", happened_on: Date.new(2026, 7, 12))
+    visit root_path
+
+    find("summary", text: "Período").click
+    click_button "Aplicar período"
+    expect(page).to have_css("#from_error[role='alert']", text: "Escolha pelo menos um mês.")
+    expect(page).to have_field("De", focused: true)
+    expect(page).to have_current_path(root_path)
+
+    fill_in "Buscar memórias", with: "praia"
+    find_field("Buscar memórias").send_keys(:enter)
+    expect(page).to have_text("1 resultado para “praia”")
+    expect(current_params).to eq("q" => "praia")
+  end
+
   it "clears the filters from their own empty state" do
     sign_in
     viagens = create(:category, user: User.last, name: "Viagens")
