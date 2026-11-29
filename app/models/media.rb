@@ -38,6 +38,11 @@ class Media < ApplicationRecord
 
   # The eight bytes every PNG starts with. The IHDR chunk follows them, with width and height.
   PNG_SIGNATURE = "\x89PNG\r\n\x1A\n".b
+  # The three bytes every JPEG starts with: the start-of-image marker and the next marker's prefix.
+  JPEG_SIGNATURE = "\xFF\xD8\xFF".b
+  # How many of the file's first bytes are read to tell what it is: enough for PNG's width and
+  # height, which come right after its signature, and for WebP's RIFF header.
+  HEADER_LENGTH = 24
 
   # Everything rendering a photo's derivative touches: attachment, blob and its variant records.
   # Screens listing photos eager-load this so the list costs no query per photo.
@@ -74,6 +79,7 @@ class Media < ApplicationRecord
 
   # Not when the whole album is going away with its memory: there is no next photo to speak of.
   after_destroy :hand_cover_to_the_next_photo, if: :cover?, unless: :destroyed_by_association
+  after_destroy :close_the_gap_in_the_order, unless: :destroyed_by_association
 
   validate :file_is_an_acceptable_image
 
@@ -105,6 +111,13 @@ class Media < ApplicationRecord
     current = derivative.variation.digest
 
     (derivatives.find { |record| record.variation_digest == current } || derivatives.max_by(&:id))&.image
+  end
+
+  # Whether the photo's file is one libvips couldn't open, so no derivative will ever be generated:
+  # its analysis has run and found no width or height. The screens show the failure, with the way to
+  # delete the photo, instead of a "being prepared" placeholder that would wait forever.
+  def unprocessable?
+    file.attached? && file.analyzed? && aspect_ratio.nil?
   end
 
   # Whether the derivative under the album's current adjustment has been generated. While it
@@ -218,6 +231,16 @@ class Media < ApplicationRecord
     self.cover = true if album && !album.media.exists?
   end
 
+  # Pulls the photos after a deleted one back one place, so the album stays numbered 1, 2, 3…: the
+  # screens name each photo by its position ("Excluir a foto 3", "Foto 3 selecionada"), and a gap
+  # would have them call the fifth photo the sixth. One statement, which the deferred uniqueness of
+  # (album_id, position) allows; locked, like uploads, so nothing hands out a position meanwhile.
+  def close_the_gap_in_the_order
+    album.with_lock do
+      album.media.where("position > ?", position).update_all([ "position = position - 1, updated_at = ?", Time.current ])
+    end
+  end
+
   # A deleted cover passes the cover on to the album's next photo in order, so the memory keeps
   # a face on the timeline instead of losing it silently. Locked, like the uploads, so two photos
   # removed at once can't leave the album without a cover.
@@ -229,26 +252,43 @@ class Media < ApplicationRecord
     end
   end
 
-  # Runs at attach time, on what Active Storage identified from the file's first bytes rather
-  # than on what the browser declared. With direct upload the file is already in the bucket by
-  # now, so whoever gets a refusal here has to purge the blob (see Album#add_media).
+  # Runs at attach time, on the file's own first bytes as well as on the content type the browser
+  # declared. With direct upload the declared type is all Active Storage has — the blob is created
+  # from the browser's word before any byte reaches the server — so a text file named photo.jpg, or
+  # a 30MP PNG named photo.jpg, would pass on the declaration alone and leave vips to choke on it.
+  # The file is already in the bucket by now, so whoever gets a refusal here has to purge the blob
+  # (see Album#add_media).
   def file_is_an_acceptable_image
     if !file.attached?
       errors.add(:file, :blank)
-    elsif CONTENT_TYPES.exclude?(file.blob.content_type)
+    elsif CONTENT_TYPES.exclude?(file.blob.content_type) || detected_content_type.nil?
       errors.add(:file, :content_type)
     elsif file.blob.byte_size > MAX_FILE_SIZE
       errors.add(:file, :too_large)
-    elsif file.blob.content_type == "image/png" && png_pixels.to_i > MAX_PNG_PIXELS
+    elsif detected_content_type == "image/png" && png_pixels > MAX_PNG_PIXELS
       errors.add(:file, :too_many_pixels, count: MAX_PNG_PIXELS / 1_000_000)
     end
   end
 
-  # How many pixels the PNG has, from its header alone — 24 bytes, never the whole file and never
-  # decoding it — or nil when the bytes aren't a PNG's.
+  # What the file's first bytes say it is — one of CONTENT_TYPES — or nil when they are none of
+  # them. Read once per validation, never decoding the image.
+  def detected_content_type
+    header = file_header(HEADER_LENGTH).to_s.b
+
+    if header.start_with?(JPEG_SIGNATURE)
+      "image/jpeg"
+    elsif header.start_with?(PNG_SIGNATURE)
+      "image/png"
+    elsif header.start_with?("RIFF") && header[8, 4] == "WEBP"
+      "image/webp"
+    end
+  end
+
+  # How many pixels the PNG has, from its header alone — never decoding it — or 0 when the header
+  # is cut short of the IHDR chunk that holds its width and height.
   def png_pixels
-    header = file_header(24)
-    return unless header && header.bytesize == 24 && header.start_with?(PNG_SIGNATURE) && header[12, 4] == "IHDR"
+    header = file_header(HEADER_LENGTH).to_s.b
+    return 0 unless header.bytesize == HEADER_LENGTH && header[12, 4] == "IHDR"
 
     width, height = header[16, 8].unpack("NN")
     width * height
@@ -258,6 +298,13 @@ class Media < ApplicationRecord
   # direct upload, which put them there before any server code ran, or the file still waiting to be
   # uploaded by this same save, when it was attached from an IO.
   def file_header(length)
+    @file_header ||= {}
+    @file_header[[ file.blob, length ]] ||= read_file_header(length)
+  end
+
+  # Reads the bytes #file_header remembers, so validating one file costs a single small read
+  # however many checks look at its header.
+  def read_file_header(length)
     return file.blob.download_chunk(0...length) if file.blob.persisted?
 
     attachable = attachment_changes["file"]&.attachable

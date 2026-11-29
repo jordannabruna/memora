@@ -25,11 +25,10 @@
 
     <h1 class="font-sans text-base font-semibold text-base-content"><%= heading %></h1>
 
-    <div class="h-11 flex items-center pr-1.5">
-      <%= form.button "Guardar",
-            class: "bg-primary text-white rounded-[10px] px-4 py-[7px] font-sans text-[13px] font-medium disabled:opacity-60",
-            data: { disable_on_submit_target: "button" } %>
-    </div>
+    <%# The whole 44px-tall button is the touch target; the prototype's smaller pill is drawn inside. %>
+    <%= form.button class: "group h-11 flex items-center pl-1.5 pr-1.5", data: { disable_on_submit_target: "button" } do %>
+      <span class="bg-primary text-white rounded-[10px] px-4 py-[7px] font-sans text-[13px] font-medium group-disabled:opacity-60">Guardar</span>
+    <% end %>
   </header>
 
   <div class="flex flex-col gap-3.5 px-4 pt-2 pb-8">

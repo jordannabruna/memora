@@ -184,9 +184,20 @@ RSpec.describe "Media", type: :system do
     expect(ActiveStorage::Blob.count).to eq(0)
   end
 
+  it "stops plain text named like a photo before any upload starts, going by its bytes" do
+    visit memory_path(memory)
+
+    attach_file "media_files_gallery", file_fixture("plain_text.jpg"), make_visible: true
+
+    expect(page).to have_text("“plain_text.jpg” não é uma imagem JPEG, PNG ou WebP.")
+    expect(ActiveStorage::Blob.count).to eq(0)
+  end
+
   it "stops an image over 15MB before any upload starts" do
     huge = Rails.root.join("tmp/huge-#{SecureRandom.hex(4)}.jpg")
-    File.open(huge, "wb") { |file| file.truncate(15.megabytes + 1) }
+    # A real JPEG's bytes, padded past the limit: the browser reads the start to tell it's an image.
+    FileUtils.cp(file_fixture("photo.jpg"), huge)
+    File.open(huge, "r+b") { |file| file.truncate(15.megabytes + 1) }
     visit memory_path(memory)
 
     attach_file "media_files_gallery", huge, make_visible: true

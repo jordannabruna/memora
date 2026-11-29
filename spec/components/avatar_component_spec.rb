@@ -22,6 +22,14 @@ RSpec.describe AvatarComponent, type: :component do
     expect(page).to have_css("span[aria-hidden='true']", text: "A")
   end
 
+  it "keeps the saved name's letter while a refused name is on screen" do
+    user.name = ""
+
+    render_inline(described_class.new(user:, size: 80))
+
+    expect(page).to have_css("span[aria-hidden='true']", text: "A")
+  end
+
   it "keeps the fallback while the copy's derivative is being generated" do
     user.avatar.attach(io: file_fixture("photo.jpg").open, filename: "avatar", content_type: "image/jpeg")
 

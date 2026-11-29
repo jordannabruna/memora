@@ -6,13 +6,24 @@ Web app for storing and curating personal memories as photo albums. Full product
 
 - Ruby, at the version pinned in [`.ruby-version`](.ruby-version)
 - PostgreSQL
-- **libvips >= 8.13** — Rails 8's Active Storage refuses to boot with older versions for safety reasons. Ubuntu 22.04 (jammy) only packages 8.12.1; if `vips --version` shows anything below 8.13, build it from source:
+- **libvips >= 8.13** — Rails 8's Active Storage refuses to boot with older versions for safety reasons. Ubuntu 22.04 (jammy) only packages 8.12.1; if `vips --version` shows anything below 8.13, build it from source. Install the image libraries first: libvips only supports the formats whose development headers it finds at build time, and one built without them refuses those photos (a WebP upload, for one, would never be prepared):
+
+  ```
+  sudo apt install build-essential meson ninja-build pkg-config libglib2.0-dev libexpat1-dev \
+    libjpeg-turbo8-dev libpng-dev libwebp-dev libexif-dev liblcms2-dev
+  ```
 
   ```
   curl -sSL -o vips.tar.xz https://github.com/libvips/libvips/releases/download/v8.18.6/vips-8.18.6.tar.xz
   tar xf vips.tar.xz && cd vips-8.18.6
   meson setup build --prefix="$HOME/.local"
   ninja -C build && ninja -C build install
+  ```
+
+  Check that the build reads all three formats the app accepts — each line should end in `true`:
+
+  ```
+  vips --vips-config | grep -E "JPEG load|PNG load|WebP load"
   ```
 
   Then add to your `.bashrc`/`.zshrc`:

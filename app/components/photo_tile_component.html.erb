@@ -14,6 +14,14 @@
         <progress class="progress absolute inset-x-0 bottom-0 h-1 rounded-none text-white/90 bg-[#1C1410]/30"
                   aria-label="Aplicando o ajuste na foto <%= @media.position %>"></progress>
       <% end %>
+    <% elsif @failed %>
+      <%# No derivative will ever come, so nothing here asks for the tile again. The text keeps to the
+          middle band, clear of the delete button on the top edge and of the sticker slots. %>
+      <div role="status" class="w-full h-full flex flex-col items-center justify-center gap-1 px-3 text-center bg-[#FAE8E4] text-[#A83D30]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" stroke-linecap="round" /></svg>
+        <span class="font-sans text-xs font-medium">Não foi possível preparar esta foto.</span>
+        <span class="font-sans text-[11px] text-[#6B5744]">Exclua e envie de novo, se quiser.</span>
+      </div>
     <% else %>
       <%= tag.div role: "status", class: "w-full h-full flex flex-col items-center justify-center gap-2 text-[#A8917A]",
                   data: { controller: "frame-refresh", **refresh_values(delay: REFRESH_DELAYS[:placeholder]) } do %>

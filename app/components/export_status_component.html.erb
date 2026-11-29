@@ -2,7 +2,10 @@
   button_classes = "w-full min-h-11 rounded-xl bg-primary text-white font-sans text-sm font-medium"
   secondary_classes = "w-full min-h-11 rounded-xl bg-base-200 font-sans text-sm font-medium text-[#6B5744]"
 %>
-<div id="export_status" aria-live="polite" class="flex flex-col gap-3">
+<%# A frame, so that while the package is being prepared it can load itself again (frame-refresh)
+    in case the broadcast saying it's ready went out before this page subscribed to it. _top: the
+    buttons inside it go on navigating the whole page, as they did before. %>
+<turbo-frame id="export_status" target="_top" aria-live="polite" class="flex flex-col gap-3">
   <% case state %>
   <% when :idle %>
     <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
@@ -10,7 +13,9 @@
     </p>
     <%= button_to "Gerar pacote", exports_path, class: button_classes %>
   <% when :in_progress %>
-    <div role="status" class="flex items-start gap-3 rounded-xl bg-base-200 px-4 py-3">
+    <%= tag.div role: "status", class: "flex items-start gap-3 rounded-xl bg-base-200 px-4 py-3",
+                data: { controller: "frame-refresh", frame_refresh_src_value: status_path,
+                        frame_refresh_delay_value: REFRESH[:delay], frame_refresh_max_refreshes_value: REFRESH[:max] } do %>
       <span class="loading loading-spinner loading-sm text-primary mt-0.5" aria-hidden="true"></span>
       <div class="min-w-0">
         <p class="font-sans text-sm font-medium text-base-content">Preparando seu pacote…</p>
@@ -21,7 +26,7 @@
           Pode levar alguns minutos. Com esta tela aberta, o aviso aparece aqui assim que ficar pronto.
         </p>
       </div>
-    </div>
+    <% end %>
   <% when :completed %>
     <p class="font-sans text-sm text-[#3F6B4C] bg-[#DCE9DE] rounded-xl px-4 py-3">Seu pacote está pronto.</p>
     <%= link_to download_path, class: "#{button_classes} flex items-center justify-center gap-2", data: { turbo: false } do %>
@@ -47,4 +52,4 @@
     </p>
     <%= button_to "Tentar de novo", exports_path, class: button_classes %>
   <% end %>
-</div>
+</turbo-frame>

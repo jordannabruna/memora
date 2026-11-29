@@ -7,11 +7,20 @@
 <div class="flex flex-col min-h-dvh bg-base-100">
   <%# The cover photo once the album has one and its derivative is ready; until then, one of the
       prototype's gradients. Always the variant, never the original — the original carries the
-      EXIF geolocation. %>
+      EXIF geolocation. The background is a frame of its own: while the cover is still being
+      prepared (right after the first upload) it asks for this page again, like a photo's tile, and
+      takes the cover from it once it's there, instead of keeping the gradient until a reload. %>
   <% album = @memory.album %>
   <% cover = album.cover&.thumbnail %>
-  <div class="relative w-full h-[300px] shrink-0 bg-cover bg-center"
-       style="<%= cover ? "background-image: url('#{url_for(cover)}')" : "background: #{memory_hero_gradient(@memory)}" %>">
+  <% cover_on_its_way = cover.nil? && album.cover && !album.cover.unprocessable? %>
+  <div class="relative w-full h-[300px] shrink-0">
+    <%= turbo_frame_tag "memory_cover", class: "absolute inset-0" do %>
+      <%= tag.div class: "w-full h-full bg-cover bg-center",
+            style: (cover ? "background-image: url('#{url_for(cover)}')" : "background: #{memory_hero_gradient(@memory)}"),
+            data: (cover_on_its_way ? { controller: "frame-refresh", frame_refresh_src_value: memory_path(@memory),
+                                        frame_refresh_delay_value: PhotoTileComponent::REFRESH_DELAYS[:placeholder],
+                                        frame_refresh_max_refreshes_value: PhotoTileComponent::MAX_REFRESHES } : {}) %>
+    <% end %>
     <div class="absolute inset-0" style="background: linear-gradient(to bottom,rgba(28,20,16,0.35) 0%,rgba(28,20,16,0) 40%,rgba(28,20,16,0.65) 100%)"></div>
 
     <%# 44px touch target around the prototype's 36px glass button. %>

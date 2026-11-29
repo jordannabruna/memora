@@ -493,6 +493,29 @@ RSpec.describe "Memories", type: :request do
       expect(Analytics).to have_received(:capture).with(user, "memory_revisited").once
     end
 
+    it "doesn't report memory_revisited when the page asks for itself to bring in the cover" do
+      sign_in_via_google
+      allow(Analytics).to receive(:capture)
+      memory = create(:memory, user:)
+
+      get memory_path(memory), headers: { "Turbo-Frame" => "memory_cover" }
+
+      expect(Analytics).not_to have_received(:capture).with(user, "memory_revisited")
+    end
+
+    it "has the cover ask for the page again while it's being prepared, and stop once it's there" do
+      sign_in_via_google
+      memory = create(:memory, user:)
+      photo = create(:media, album: memory.album)
+
+      get memory_path(memory)
+      expect(response.body).to match(/<turbo-frame[^>]*id="memory_cover"[\s\S]*?data-frame-refresh-src-value="#{memory_path(memory)}"/)
+
+      photo.file.variant(:grid).processed
+      get memory_path(memory)
+      expect(response.body).not_to include("data-frame-refresh-src-value=\"#{memory_path(memory)}\"")
+    end
+
     it "doesn't count landing on the memory right after saving it as a revisit" do
       sign_in_via_google
       allow(Analytics).to receive(:capture)

@@ -3,7 +3,16 @@
 # it's ready (and for how long), a package that expired with a way to ask for a new one, or a
 # visible failure with a way to try again. The same component is pushed over Turbo each time the
 # export changes (Export#broadcast_status), replacing itself by its id.
+#
+# The broadcast alone can miss: a small package is ready in under a second, before a phone on a weak
+# connection has subscribed to the stream, and the screen would stay on "Preparando seu pacote…"
+# until reloaded. So while the export is in progress the block also asks for itself again (REFRESH).
 class ExportStatusComponent < ViewComponent::Base
+  # How often an export in progress asks for its own state, in milliseconds, and how many times:
+  # ten minutes in all, longer than a large package takes. Slower than a photo tile's — the
+  # broadcast is still the quick way the news arrives, this only covers the one it missed.
+  REFRESH = { delay: 5000, max: 120 }.freeze
+
   # export is the person's latest, or nil when they never asked for one.
   def initialize(export:)
     @export = export
@@ -43,6 +52,11 @@ class ExportStatusComponent < ViewComponent::Base
   # The package's size, for the download link.
   def package_size
     helpers.number_to_human_size(@export.package.byte_size) if @export.package.attached?
+  end
+
+  # Where the block in progress asks for its own state.
+  def status_path
+    export_path(@export)
   end
 
   # Where the download link leads.

@@ -1,11 +1,12 @@
 <% content_for :title, "Apagar conta" %>
 
 <%# The account deletion's confirmation (AccountDeletionsController). In order: what goes away,
-    named in numbers, and when; the export, offered before anything is erased, with its progress
-    over Turbo like on the profile; and the typed word that requests the deletion. %>
+    named in numbers, and the two ways to go — waiting out the regret window or erasing right away;
+    the export, offered before anything is erased, with its progress over Turbo like on the
+    profile; and the typed word, which either button needs. %>
 <%
   label_classes = "block font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A] mb-[5px]"
-  word = AccountDeletionsController::CONFIRMATION_WORD
+  word = AccountDeletionConfirmation::CONFIRMATION_WORD
 %>
 <div class="flex flex-col min-h-dvh bg-base-100">
   <header class="flex items-center justify-between px-2.5 py-1.5">
@@ -30,8 +31,8 @@
         junto com suas categorias e seus pacotes de exportação.
       </p>
       <p class="font-sans text-sm text-[#6B5744] leading-relaxed">
-        A conta é apagada daqui a <strong class="text-base-content"><%= deletion_window %></strong>. Até lá, é só entrar de novo para
-        cancelar. Depois, não dá para desfazer.
+        Você escolhe: apagar daqui a <strong class="text-base-content"><%= deletion_window %></strong>, com tempo para mudar de ideia
+        (é só entrar de novo para cancelar), ou apagar agora, sem volta.
       </p>
     </section>
 
@@ -59,7 +60,11 @@
         <% end %>
       </div>
 
-      <%= form.button "Apagar minha conta para sempre", class: "min-h-11 rounded-xl bg-[#A83D30] text-white font-sans text-sm font-medium" %>
+      <%# The window first and filled: the safer of the two, and the one a hurried tap should get. %>
+      <%= form.button "Apagar daqui a #{deletion_window}", class: "min-h-11 rounded-xl bg-[#A83D30] text-white font-sans text-sm font-medium" %>
+      <%= form.button "Apagar agora", formaction: account_deletion_erasure_path,
+            data: { turbo_confirm: "Apagar sua conta agora? Suas memórias e fotos vão embora na hora, e não dá para desfazer." },
+            class: "min-h-11 rounded-xl border-[1.5px] border-[#A83D30] text-[#A83D30] font-sans text-sm font-medium" %>
       <%= link_to "Cancelar", profile_path, class: "min-h-11 flex items-center justify-center rounded-xl font-sans text-sm font-medium text-[#6B5744]" %>
     <% end %>
   </div>

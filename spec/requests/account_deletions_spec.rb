@@ -196,7 +196,28 @@ RSpec.describe "Account deletions", type: :request do
         post account_deletion_erasure_path
       }.not_to have_enqueued_job(EraseAccountJob)
 
-      expect(response).to redirect_to(new_account_deletion_path)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Digite APAGAR para apagar a conta.")
+      expect(user.reload).not_to be_pending_deletion
+    end
+
+    it "erases right away from the confirmation, with the word, through the same job as the window's end" do
+      expect {
+        post account_deletion_erasure_path, params: { confirmation: " apagar " }
+      }.to have_enqueued_job(EraseAccountJob).with(user)
+
+      expect(user.reload).to be_pending_deletion
+      expect(response).to redirect_to(login_path)
+      follow_redirect!
+      expect(response.body).to include("Sua conta e todas as suas memórias estão sendo apagadas.")
+    end
+
+    it "offers both ways on the confirmation: waiting out the window, first, or erasing right away" do
+      get new_account_deletion_path
+
+      expect(response.body).to include("Apagar daqui a 30 dias", "Apagar agora")
+      expect(response.body).to include(%(formaction="#{account_deletion_erasure_path}"))
+      expect(response.body.index("Apagar daqui a 30 dias")).to be < response.body.index("Apagar agora")
     end
   end
 

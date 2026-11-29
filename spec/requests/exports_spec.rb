@@ -90,6 +90,35 @@ RSpec.describe "Exports", type: :request do
     end
   end
 
+  describe "GET /exports/:id" do
+    it "redirects to the login screen when signed out" do
+      get export_path(create(:export))
+
+      expect(response).to redirect_to(login_path)
+    end
+
+    context "when signed in" do
+      before { sign_in_via_google }
+
+      it "answers the export block in the export's current state, for the block to swap itself" do
+        export = create(:export, user:, status: :processing)
+        export.update!(status: :completed, expires_at: 7.days.from_now)
+
+        get export_path(export)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('<turbo-frame id="export_status"', "Seu pacote está pronto.")
+        expect(response.body).not_to include("<html")
+      end
+
+      it "responds 404 for another person's export" do
+        get export_path(create(:export))
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe "GET /exports/:export_id/download" do
     before { sign_in_via_google }
 
