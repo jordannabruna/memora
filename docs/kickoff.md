@@ -310,6 +310,7 @@ Referências: convenções do Basecamp/37signals; *Layered Design for Ruby on Ra
 - Tokens de cor e tipografia do protótipo em `docs/design/colors_and_type.css` (sc-22) — fonte usada para configurar o tema `memora` do daisyUI
 - Componentes do protótipo viram ViewComponents com preview no Lookbook
 - Três estados vazios distintos na timeline: nenhuma memória (boas-vindas, aponta para criação), filtro sem resultado (oferece limpar), busca sem resultado (mostra o termo)
+- Tutorial de primeiro uso (sc-377), sugerido por um participante da avaliação: quatro passos em tela cheia, no visual do carrossel de login (memória, fotos, álbum, linha do tempo), com "Pular" em todos. Aparece uma vez por conta, no login, e o "já viu" fica no servidor (`users.tutorial_seen_at`), valendo em qualquer aparelho; contas anteriores ao tutorial também o veem, no próximo login. Pode ser revisto pelo perfil e pela timeline vazia. Sem protótipo: segue os tokens e os rótulos reais das telas
 
 ## 12. Infraestrutura e configuração
 
