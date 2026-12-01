@@ -25,6 +25,14 @@ RSpec.describe "Profiles", type: :request do
       expect(doc.css("dl div").map { _1.text.squish }).to eq([ "Memórias 2", "Fotos 3" ])
     end
 
+    it "offers the first-use tutorial again" do
+      sign_in_via_google
+
+      get profile_path
+
+      expect(Nokogiri::HTML(response.body).at_css("a[href='#{tutorial_path}']").text).to eq("Ver o tutorial")
+    end
+
     it "offers the name to edit but shows the email as plain text" do
       sign_in_via_google
 

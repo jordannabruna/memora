@@ -13,6 +13,12 @@
     Uma viagem, um encontro, um dia comum que valeu a pena — guarde do jeito que você lembra.
   </p>
 
+  <%# For whoever skipped the tutorial on the first sign-in and now isn't sure where to begin.
+      Above the main button, not below it, where the timeline's floating "+" would cover it on a
+      short phone. %>
+  <%= link_to "Ver como funciona", tutorial_path,
+        class: "mt-2 min-h-11 px-3 flex items-center font-sans text-sm font-medium text-primary underline underline-offset-4 decoration-primary/40" %>
+
   <%= link_to "Criar primeira memória", new_memory_path,
-        class: "mt-6 w-full bg-primary text-white rounded-xl py-[15px] font-sans text-[15px] font-semibold" %>
+        class: "mt-3 w-full bg-primary text-white rounded-xl py-[15px] font-sans text-[15px] font-semibold" %>
 </div>

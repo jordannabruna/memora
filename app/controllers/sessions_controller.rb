@@ -10,12 +10,16 @@ class SessionsController < ApplicationController
   end
 
   # Google has redirected back with the authenticated profile in request.env["omniauth.auth"].
-  # Signs the person in and sends them where they were headed before the login screen.
+  # Signs the person in and sends them where they were headed before the login screen — or, for
+  # someone who hasn't been through the first-use tutorial yet (User#tutorial_due?), to the tutorial
+  # first. Nothing is lost by that detour: an account that new has no memory a shared link could
+  # point to.
   def create
     user = User.from_omniauth(request.env["omniauth.auth"])
     Analytics.capture(user, "account_created") if user.previously_new_record?
     Analytics.capture(user, "signed_in")
-    redirect_to start_new_session_for(user)
+    destination = start_new_session_for(user)
+    redirect_to user.tutorial_due? ? tutorial_path : destination
   end
 
   # Signs out. 303 so Turbo follows the redirect with a GET instead of repeating the DELETE.

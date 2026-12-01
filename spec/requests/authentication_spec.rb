@@ -16,6 +16,7 @@ RSpec.describe "Authentication", type: :request do
   end
 
   it "returns to the originally requested URL after signing in, only once" do
+    create(:user, google_uid: "108234567890123456789") # past the first-use tutorial
     get root_path(from: "shared-link")
     sign_in_via_google
 
