@@ -66,6 +66,15 @@
             data: { disable_on_submit_target: "button" } %>
     <% end %>
 
+    <section aria-labelledby="tutorial-heading" class="flex flex-col gap-2.5">
+      <h2 id="tutorial-heading" class="<%= label_classes %>">Como usar o Memora</h2>
+      <p class="font-sans text-[13px] text-[#6B5744] leading-relaxed">
+        Reveja em quatro passos como guardar memórias, adicionar fotos e montar seus álbuns.
+      </p>
+      <%= link_to "Ver o tutorial", tutorial_path,
+            class: "w-full min-h-11 flex items-center justify-center rounded-xl border-[1.5px] border-base-300 font-sans text-sm font-medium text-[#6B5744]" %>
+    </section>
+
     <section aria-labelledby="export-heading" class="flex flex-col gap-2.5">
       <%# Subscribes to the export's progress, pushed by the background job (Export#broadcast_status). %>
       <%= turbo_stream_from @user, :exports %>

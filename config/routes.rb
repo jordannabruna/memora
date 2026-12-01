@@ -25,6 +25,11 @@ Rails.application.routes.draw do
   # The signed-in person's own profile: there is only ever one, Current.user's, so a singular
   # resource with no id in the URL. Export and account deletion will live on it.
   resource :profile, only: %i[show update]
+  # The first-use tutorial: shown on the first sign-in and again whenever asked for from the
+  # profile. Finishing or skipping it is a resource of its own under the tutorial, not an action.
+  resource :tutorial, only: :show do
+    resource :completion, only: :create, module: :tutorials
+  end
   # Deleting the account, with a regret window: the confirmation (new) and the request (create);
   # during the window, the pending screen (show), taking the request back (destroy), and erasing
   # right away — a resource of its own under the deletion, not a custom action.

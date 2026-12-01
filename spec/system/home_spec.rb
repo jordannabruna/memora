@@ -19,6 +19,8 @@ RSpec.describe "Home", type: :system do
     visit root_path
     expect(page).to have_current_path(login_path)
     click_button "Fazer login com o Google"
+    # A new account starts on the first-use tutorial (tutorial_spec.rb); these specs are past it.
+    click_button "Pular"
     expect(page).to have_current_path(root_path)
   end
 

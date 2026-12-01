@@ -40,8 +40,11 @@ RSpec.describe "Login", type: :system do
 
     click_button "Fazer login com o Google"
 
-    expect(page).to have_current_path(root_path)
+    # A brand-new account starts on the first-use tutorial (tutorial_spec.rb).
+    expect(page).to have_current_path(tutorial_path)
     expect(User.find_by(google_uid: "108234567890123456789")).to be_present
+    click_button "Pular"
+    expect(page).to have_current_path(root_path)
 
     find("a[aria-label='Perfil']").click
     click_button "Sair"

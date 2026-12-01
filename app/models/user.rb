@@ -8,6 +8,7 @@
 #  email                 :string           not null
 #  google_uid            :string           not null
 #  name                  :string
+#  tutorial_seen_at      :datetime
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #
@@ -153,5 +154,23 @@ class User < ApplicationRecord
   # How many photos the person has across all their albums, in one query.
   def media_count
     Media.joins(album: :memory).where(memories: { user_id: id }).count
+  end
+
+  # Whether the person already went through the first-use tutorial, finishing or skipping it. An
+  # account that hasn't is sent to it on sign-in (SessionsController#create).
+  def tutorial_seen?
+    tutorial_seen_at.present?
+  end
+
+  # Whether signing in should lead to the tutorial: not yet seen, and the account isn't waiting out
+  # its deletion window, where the only screen is the pending one (PendingDeletion).
+  def tutorial_due?
+    !tutorial_seen? && !pending_deletion?
+  end
+
+  # Records that the tutorial was finished or skipped. Seeing it again from the profile keeps the
+  # first date, which is the one that says when the person arrived.
+  def see_tutorial!
+    update!(tutorial_seen_at: Time.current) unless tutorial_seen?
   end
 end

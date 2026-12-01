@@ -8,6 +8,7 @@
 #  email                 :string           not null
 #  google_uid            :string           not null
 #  name                  :string
+#  tutorial_seen_at      :datetime
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #
@@ -243,6 +244,31 @@ RSpec.describe User, type: :model do
 
       expect(User.due_for_erasure).to contain_exactly(over)
       expect(running).to be_pending_deletion
+    end
+  end
+
+  describe "the first-use tutorial" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    it "is due for a new account and records when it was seen" do
+      user = create(:user, :new_to_memora)
+      expect(user).to be_tutorial_due
+
+      freeze_time do
+        user.see_tutorial!
+        expect(user.reload.tutorial_seen_at).to eq(Time.current)
+      end
+      expect(user).not_to be_tutorial_due
+    end
+
+    it "keeps the first date when the tutorial is seen again from the profile" do
+      user = create(:user, tutorial_seen_at: 3.days.ago.round)
+
+      expect { user.see_tutorial! }.not_to change { user.reload.tutorial_seen_at }
+    end
+
+    it "is not due while the account waits out its deletion window" do
+      expect(build(:user, :new_to_memora, :pending_deletion)).not_to be_tutorial_due
     end
   end
 end

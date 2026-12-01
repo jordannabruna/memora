@@ -50,7 +50,7 @@ RSpec.describe "Sessions", type: :request do
         avatar_url: "https://lh3.googleusercontent.com/a/photo.jpg"
       )
       expect(session[:user_id]).to eq(user.id)
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(tutorial_path)
     end
 
     it "schedules the avatar's copy instead of downloading it during the sign-in" do
@@ -61,7 +61,7 @@ RSpec.describe "Sessions", type: :request do
       }.to have_enqueued_job(CopyGoogleAvatarJob)
 
       expect(Net::HTTP).not_to have_received(:start)
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(tutorial_path)
     end
 
     it "recognizes the existing account on a later login, refreshing email and avatar but keeping the name" do
