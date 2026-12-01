@@ -20,6 +20,7 @@ module Exports
       if export.expired?
         redirect_to profile_path
       else
+        Analytics.capture(Current.user, "export_downloaded")
         redirect_to export.package.url(expires_in: URL_EXPIRES_IN, disposition: :attachment), allow_other_host: true
       end
     end

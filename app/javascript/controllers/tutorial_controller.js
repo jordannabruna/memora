@@ -10,7 +10,7 @@ const SWIPE_DISTANCE = 50
 // button, by the bars, by swiping on a phone and by the arrow keys. It also shrinks each step's
 // drawing to the height left by the text and buttons, so nothing has to scroll on a short phone.
 export default class extends Controller {
-  static targets = ["slide", "stage", "dot", "back", "next", "finish"]
+  static targets = ["slide", "stage", "dot", "back", "next", "finish", "skip"]
   static values = { index: { type: Number, default: 0 } }
 
   // Goes to the following step, if there is one.
@@ -86,6 +86,9 @@ export default class extends Controller {
       if (i === index) dot.setAttribute("aria-current", "step")
       else dot.removeAttribute("aria-current")
     })
+
+    // "Pular" says which step it was pressed on, so analytics can tell where people give up.
+    if (this.hasSkipTarget) this.skipTarget.elements.step.value = index + 1
 
     // Invisible rather than hidden, so the progress bars beside it never shift.
     this.backTarget.classList.toggle("invisible", index === 0)
