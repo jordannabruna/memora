@@ -28,6 +28,13 @@
 threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
 threads threads_count, threads_count
 
+# One process, never a cluster, whatever WEB_CONCURRENCY says. With it set to 2 on Render, Puma
+# forked two workers beside the master — three copies of the app, the master also running the jobs
+# and their image processing — on a 512MB instance, which ran out of memory and restarted during
+# the evaluation with users (sc-378). The three threads above are what serves the traffic this
+# product has.
+workers 0
+
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
