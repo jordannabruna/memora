@@ -95,6 +95,22 @@ RSpec.describe "Tutorials", type: :request do
       expect(Analytics).to have_received(:capture).with(user, "tutorial_finished", skipped: true)
     end
 
+    it "says on which step the tutorial was skipped" do
+      sign_in_via_google
+
+      post tutorial_completion_path, params: { skipped: 1, step: 3 }
+
+      expect(Analytics).to have_received(:capture).with(user, "tutorial_finished", skipped: true, step: 3)
+    end
+
+    it "leaves out a step the tutorial doesn't have" do
+      sign_in_via_google
+
+      post tutorial_completion_path, params: { skipped: 1, step: 9 }
+
+      expect(Analytics).to have_received(:capture).with(user, "tutorial_finished", skipped: true)
+    end
+
     it "goes to the timeline for anything else asked as the next page" do
       sign_in_via_google
 

@@ -232,6 +232,17 @@ RSpec.describe "Media", type: :system do
     expect(ActiveStorage::Blob.count).to eq(0)
   end
 
+  it "tells analytics why a selection was refused, without the files' names" do
+    visit memory_path(memory)
+    # PostHog only loads in production; a stand-in records what would have been sent.
+    page.execute_script("window.captured = []; window.posthog = { capture: (...args) => window.captured.push(args) }")
+
+    attach_file "media_files_gallery", Array.new(11) { photo }, make_visible: true
+
+    expect(page).to have_text("Envie até 10 fotos por vez.")
+    expect(page.evaluate_script("window.captured")).to eq([ [ "upload_rejected", { "reason" => "too_many_files", "files" => 11 } ] ])
+  end
+
   # Makes the app refuse to register one file for direct upload — to the browser, an upload that
   # failed. Answers 404 instead of raising a server error Capybara would re-raise in the example.
   # Returns a switch: set [:active] to false and the next attempt goes through.

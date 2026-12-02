@@ -31,6 +31,14 @@ RSpec.describe "Exports", type: :request do
 
         expect(user.exports.count).to eq(1)
       end
+
+      it "counts a new request once, saying whether the account waits to be erased" do
+        allow(Analytics).to receive(:capture)
+
+        2.times { post exports_path }
+
+        expect(Analytics).to have_received(:capture).with(user, "export_requested", pending_deletion: false).once
+      end
     end
   end
 
@@ -130,6 +138,16 @@ RSpec.describe "Exports", type: :request do
 
       expect(response).to have_http_status(:found)
       expect(response.location).to include("memora.zip")
+    end
+
+    it "counts the download" do
+      allow(Analytics).to receive(:capture)
+      export = create(:export, user:, status: :completed)
+      export.package.attach(io: StringIO.new("zip"), filename: "memora.zip", content_type: "application/zip")
+
+      get export_download_path(export)
+
+      expect(Analytics).to have_received(:capture).with(user, "export_downloaded")
     end
 
     it "responds 404 for another person's export" do

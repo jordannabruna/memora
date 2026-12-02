@@ -33,7 +33,8 @@ export default class extends Controller {
     const problem = await this.problemWith(files)
     input.value = ""
     if (problem) {
-      this.show(problem)
+      this.show(problem.message)
+      this.report("upload_rejected", { reason: problem.reason, files: files.length })
       return
     }
 
@@ -96,6 +97,7 @@ export default class extends Controller {
     new DirectUpload(upload.file, upload.url, delegate).create((error, blob) => {
       if (error) {
         upload.state = "failed"
+        this.report("upload_failed")
       } else {
         upload.state = "done"
         upload.signedId = blob.signed_id
@@ -194,25 +196,26 @@ export default class extends Controller {
     this.buttonsTarget.classList.toggle("pointer-events-none", locked)
   }
 
-  // The first reason this selection can't be sent, or null when it can.
+  // The first reason this selection can't be sent, or null when it can: a short code for analytics
+  // and the message the person reads.
   async problemWith(files) {
     if (files.length > this.maxFilesValue) {
-      return `Envie até ${this.maxFilesValue} fotos por vez. Você escolheu ${files.length}.`
+      return { reason: "too_many_files", message: `Envie até ${this.maxFilesValue} fotos por vez. Você escolheu ${files.length}.` }
     }
 
     const headers = await Promise.all(files.map((file) => this.headerOf(file)))
 
     const notAnImage = files.find((file, i) =>
       !this.contentTypesValue.includes(file.type) || !this.contentTypesValue.includes(this.imageTypeOf(headers[i])))
-    if (notAnImage) return `“${notAnImage.name}” não é uma imagem JPEG, PNG ou WebP.`
+    if (notAnImage) return { reason: "not_an_image", message: `“${notAnImage.name}” não é uma imagem JPEG, PNG ou WebP.` }
 
     const megabytes = Math.round(this.maxFileSizeValue / (1024 * 1024))
     const tooLarge = files.find((file) => file.size > this.maxFileSizeValue)
-    if (tooLarge) return `“${tooLarge.name}” tem mais de ${megabytes} MB.`
+    if (tooLarge) return { reason: "file_too_large", message: `“${tooLarge.name}” tem mais de ${megabytes} MB.` }
 
     const megapixels = Math.round(this.maxPngPixelsValue / 1000000)
     const tooManyPixels = files.find((file, i) => this.pngPixels(headers[i]) > this.maxPngPixelsValue)
-    if (tooManyPixels) return `“${tooManyPixels.name}” tem mais de ${megapixels} megapixels, o máximo para PNG. Salve em JPEG para enviar.`
+    if (tooManyPixels) return { reason: "png_too_many_pixels", message: `“${tooManyPixels.name}” tem mais de ${megapixels} megapixels, o máximo para PNG. Salve em JPEG para enviar.` }
 
     return null
   }
@@ -240,6 +243,12 @@ export default class extends Controller {
     const png = header.byteLength === 24 && this.imageTypeOf(header) === "image/png" &&
       header.getUint32(12) === 0x49484452 // "IHDR", holding width and height
     return png ? header.getUint32(16) * header.getUint32(20) : 0
+  }
+
+  // Tells PostHog what happened to an upload, when PostHog is on the page (production only). Only
+  // the kind of problem and how many files: never a file's name, which can say who or where.
+  report(event, properties = {}) {
+    window.posthog?.capture(event, properties)
   }
 
   show(message) {

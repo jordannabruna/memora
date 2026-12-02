@@ -254,6 +254,7 @@ Colado na sc-256:
 - Grade e lightbox servem sempre a variant, nunca o original — o original carrega geolocalização no EXIF. A tela aponta para o arquivo da própria derivada (`Media#thumbnail`), não para o endereço da variant: esse leva o id assinado do original e, quando a derivada já foi purgada, faz o processo web gerá-la de novo na requisição (sc-243)
 - Orientação do EXIF respeitada na exibição; geolocalização não armazenada
 - Terceiros (PostHog, Sentry) identificam só pelo id interno, nunca por email ou nome
+- O que a pessoa escreveu ou guardou não chega ao PostHog (sc-379): o autocapture registra o clique sem o texto nem os atributos do elemento, e a gravação de sessão mostra todo texto como `***` e toda imagem como um bloco vazio. Os eventos levam só códigos e contagens (o motivo de um envio recusado, nunca o nome do arquivo)
 - Exclusão de conta remove a identificação no PostHog e no Sentry
 
 **Álbum vazio é estado normal.** Criar a memória e adicionar fotos são momentos separados, possivelmente em dias diferentes. A tela de detalhe é o centro do fluxo, não o formulário.
@@ -288,8 +289,8 @@ Colado na sc-256:
 | CI | GitHub Actions: lint, RSpec, build da imagem Docker, commitlint |
 | Deploy | Render, a partir de Dockerfile multi-stage |
 | Logs | Lograge em JSON com request id |
-| Erros | Sentry |
-| Produto | PostHog, compatível com Turbo |
+| Erros | Sentry, com exceções do servidor e uma amostra de traces de performance (sem o health check) |
+| Produto | PostHog, compatível com Turbo, com as exceções do navegador |
 
 **Dependências mínimas.** Gem nova só quando o Rails não resolve. Busca por escopos e um objeto de filtro, sem gem de busca. Paginação e ordenação de fotos com o que o Active Record oferece antes de considerar gem.
 

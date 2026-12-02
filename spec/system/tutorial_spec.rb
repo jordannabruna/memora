@@ -89,6 +89,18 @@ RSpec.describe "Tutorial", type: :system do
     expect(page).to have_current_path(root_path)
   end
 
+  it "says on which step it was skipped" do
+    allow(Analytics).to receive(:capture)
+    sign_in
+    click_button "Próximo"
+    expect(page).to have_css("h2", text: "Guarde as fotos dela")
+
+    click_button "Pular"
+
+    expect(page).to have_current_path(root_path)
+    expect(Analytics).to have_received(:capture).with(User.last, "tutorial_finished", skipped: true, step: 2)
+  end
+
   it "can be seen again from the profile, ending back on the timeline" do
     sign_in
     click_button "Pular"

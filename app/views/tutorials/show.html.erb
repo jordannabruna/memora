@@ -76,8 +76,8 @@
         <% end %>
       </ol>
 
-      <%= button_to "Pular", tutorial_completion_path, params: { skipped: 1 },
-            form_class: "shrink-0",
+      <%= button_to "Pular", tutorial_completion_path, params: { skipped: 1, step: 1 },
+            form_class: "shrink-0", form: { data: { tutorial_target: "skip" } },
             class: "min-h-11 px-2 -mr-2 font-sans text-sm font-medium text-[#D9C9A8]" %>
     </header>
 
