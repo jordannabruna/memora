@@ -199,6 +199,22 @@ RSpec.describe "Memories", type: :system do
     expect(memory.album.reload.cover).to eq(second)
   end
 
+  it "shows the photo about to go in the confirmation, and no picture in the next question" do
+    memory = create(:memory, user: User.last)
+    photo = create(:media, album: memory.album)
+    photo.file.variant(:grid).processed
+
+    visit memory_path(memory)
+    click_button "Excluir a foto 1"
+    within("dialog[open]") do
+      expect(page).to have_css("img[src*='#{Media.find(photo.id).thumbnail.blob.signed_id}']")
+      click_button "Manter foto"
+    end
+
+    click_button "Apagar memória"
+    within("dialog[open]") { expect(page).to have_no_css("img", visible: :visible) }
+  end
+
   it "fits a 375px phone without horizontal scrolling" do
     page.current_window.resize_to(375, 812)
     category = create(:category, user: User.last, name: "a" * Category::NAME_MAX_LENGTH)

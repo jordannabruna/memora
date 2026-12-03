@@ -6,6 +6,10 @@
         aria-labelledby="confirm-dialog-message"
         class="m-auto w-[calc(100%-2rem)] max-w-[398px] rounded-2xl bg-base-100 p-0 text-base-content shadow-[0_16px_48px_rgba(28,20,16,0.28)] backdrop:bg-[#1C1410]/50">
   <div class="px-5 pt-6 pb-5">
+    <%# The thing about to go, when the form shows it (data-confirm-image): a photo is told apart by
+        its look, not by its number in the album. Hidden for questions that bring no picture. %>
+    <img data-confirm-target="image" hidden alt=""
+         class="mb-4 mx-auto w-28 h-28 rounded-xl object-cover bg-base-200">
     <p id="confirm-dialog-message" data-confirm-target="message"
        class="font-sans text-[15px] leading-relaxed text-base-content break-words"></p>
 

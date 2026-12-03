@@ -26,6 +26,14 @@ module MemoriesHelper
     photo.cover? ? "#{question} Ela é a capa: a próxima foto do álbum passa a ser a capa." : question
   end
 
+  # The picture shown in the confirmation before deleting a photo: its variant, never the original
+  # (which carries the EXIF geolocation). Nothing while the variant is still being prepared — the
+  # question then goes without a picture rather than waiting for one.
+  def photo_deletion_image(photo)
+    thumbnail = photo.thumbnail
+    url_for(thumbnail) if thumbnail
+  end
+
   # The background of the detail screen's hero while the memory has no cover photo. Picked by
   # id so the same memory always gets the same gradient.
   def memory_hero_gradient(memory)

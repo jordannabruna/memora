@@ -33,6 +33,23 @@ RSpec.describe AlbumGridComponent, type: :component do
     expect(page).to have_no_button("Excluir a foto 1")
   end
 
+  it "shows the photo's variant, never the original, in the confirmation before deleting it" do
+    photo = memory.album.media.first
+    photo.file.variant(:grid).processed
+
+    render_inline(described_class.new(memory: memory.reload, deletable: true))
+
+    image = page.find_button("Excluir a foto 1").ancestor("form")["data-confirm-image"]
+    expect(image).to include(Media.find(photo.id).thumbnail.blob.signed_id)
+    expect(image).not_to include(photo.file.blob.signed_id)
+  end
+
+  it "asks before deleting a photo without a picture while its variant is being prepared" do
+    render_inline(described_class.new(memory:, deletable: true))
+
+    expect(page.find_button("Excluir a foto 1").ancestor("form")["data-confirm-image"]).to be_nil
+  end
+
   it "puts the reordering control on each photo only where asked" do
     selected = memory.album.media.first
 
