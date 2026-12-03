@@ -34,7 +34,7 @@ RSpec.describe "Albums", type: :request do
       get edit_memory_album_path(memory)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Editar álbum", "Viagem a Pirenópolis", "Duas colunas", "Mosaico", "Faixa", "Fotos (1)")
+      expect(response.body).to include("Personalizar álbum", "Viagem a Pirenópolis", "Duas colunas", "Mosaico", "Faixa", "Fotos (1)")
       expect(response.body).to include(%(aria-pressed="true"), %(data-layout="two_columns"))
     end
 
@@ -72,7 +72,7 @@ RSpec.describe "Albums", type: :request do
 
       get memory_path(memory)
 
-      expect(response.body).to include(%(data-layout="highlight_mosaic"), %(href="#{edit_memory_album_path(memory)}"), "Editar álbum")
+      expect(response.body).to include(%(data-layout="highlight_mosaic"), %(href="#{edit_memory_album_path(memory)}"), "Personalizar álbum")
     end
 
     it "answers 404 for someone else's album" do

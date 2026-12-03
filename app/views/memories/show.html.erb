@@ -108,17 +108,29 @@
           <h2 class="font-sans text-[11px] font-medium tracking-[0.07em] uppercase text-[#A8917A]">
             Fotos (<%= album.media.size %>)
           </h2>
-          <%# A 44px-tall target around the label. %>
-          <%= link_to edit_memory_album_path(@memory), class: "min-h-11 -mr-2 px-2 flex items-center gap-1.5 font-sans text-[13px] font-medium text-primary" do %>
+          <%# A 44px-tall target around the label. "Personalizar", not "Editar": what's behind it
+              is the album's look (arrangement, adjustments, stickers), and "editar" next to the
+              pencil at the top, which edits the memory's details, said two things with one word. %>
+          <%= link_to edit_memory_album_path(@memory), class: "min-h-11 -mr-2 px-2 flex items-center gap-1.5 font-sans text-[13px] font-medium text-primary",
+                aria: { describedby: ("album_curation_hint" unless album.curated_at?) } do %>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1"></rect>
               <rect x="14" y="3" width="7" height="7" rx="1"></rect>
               <rect x="3" y="14" width="7" height="7" rx="1"></rect>
               <rect x="14" y="14" width="7" height="7" rx="1"></rect>
             </svg>
-            Editar álbum
+            Personalizar álbum
           <% end %>
         </div>
+
+        <%# Until the album is first curated, says what Personalizar álbum holds, so the stickers
+            and adjustments aren't looked for on the photo itself. Gone once the person has used
+            any of them: by then it's known, and it would only take room from the photos. %>
+        <% unless album.curated_at? %>
+          <p id="album_curation_hint" class="-mt-0.5 mb-2.5 font-sans text-[12px] text-[#6B5744] leading-snug">
+            Arranjo da grade, ajustes de cor e adesivos ficam em Personalizar álbum.
+          </p>
+        <% end %>
 
         <div class="mb-4"><%= render(AlbumGridComponent.new(memory: @memory, deletable: true)) %></div>
 
