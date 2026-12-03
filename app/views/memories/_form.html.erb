@@ -49,15 +49,26 @@
             class: "#{input_classes} resize-none min-h-20 leading-[1.6]" %>
     </div>
 
-    <div class="flex gap-2.5">
-      <div class="flex-1 min-w-0">
-        <%= form.label :happened_on, "Data", class: label_classes %>
-        <%= form.date_field :happened_on, class: "#{input_classes} text-[13px] px-3" %>
+    <%# The date asks when it happened, not just "Data": a memory is usually saved days after it
+        happened, and a bare "Data" already filled with today reads as the day it's being saved. A
+        new memory still starts on today, since only the title is required, so the form says so. %>
+    <div>
+      <div class="flex gap-2.5">
+        <div class="flex-1 min-w-0">
+          <%= form.label :happened_on, "Quando aconteceu?", class: label_classes %>
+          <%= form.date_field :happened_on, class: "#{input_classes} text-[13px] px-3",
+                aria: { describedby: ("memory_happened_on_hint" if memory.new_record?) } %>
+        </div>
+        <div class="flex-1 min-w-0">
+          <%= form.label :location, "Local", class: label_classes %>
+          <%= form.text_field :location, placeholder: "Onde foi?", class: "#{input_classes} text-[13px] px-3" %>
+        </div>
       </div>
-      <div class="flex-1 min-w-0">
-        <%= form.label :location, "Local", class: label_classes %>
-        <%= form.text_field :location, placeholder: "Onde foi?", class: "#{input_classes} text-[13px] px-3" %>
-      </div>
+      <% if memory.new_record? %>
+        <p id="memory_happened_on_hint" class="mt-1.5 font-sans text-[12px] text-[#6B5744] leading-snug">
+          A data começa em hoje. Se foi em outro dia, troque para o dia em que aconteceu.
+        </p>
+      <% end %>
     </div>
 
     <%= render "memories/category_field", form:, memory:, categories: %>

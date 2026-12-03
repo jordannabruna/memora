@@ -339,6 +339,17 @@ RSpec.describe "Memories", type: :request do
       expect(response.body).to include("Nova memória")
       expect(response.body).to include(%(value="#{Date.current.iso8601}"))
     end
+
+    it "asks when the memory happened and says the date starts on today" do
+      sign_in_via_google
+
+      get new_memory_path
+
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.at_css("label[for=memory_happened_on]").text).to eq("Quando aconteceu?")
+      expect(doc.at_css("#memory_happened_on")["aria-describedby"]).to eq("memory_happened_on_hint")
+      expect(doc.at_css("#memory_happened_on_hint").text).to include("A data começa em hoje")
+    end
   end
 
   describe "the category picker in GET /memories/new" do
@@ -483,6 +494,21 @@ RSpec.describe "Memories", type: :request do
       expect(response.body).to include("Seu álbum está esperando as fotos.")
     end
 
+    it "says what Personalizar álbum holds until the album is first curated" do
+      sign_in_via_google
+      memory = create(:memory, user:)
+      create(:media, album: memory.album)
+
+      get memory_path(memory)
+      expect(response.body).to include("Personalizar álbum")
+      expect(response.body).to include("Arranjo da grade, ajustes de cor e adesivos ficam em Personalizar álbum.")
+
+      memory.album.curated!
+      get memory_path(memory)
+      expect(response.body).to include("Personalizar álbum")
+      expect(response.body).not_to include("Arranjo da grade, ajustes de cor e adesivos")
+    end
+
     it "reports memory_revisited when the person comes back to the memory" do
       sign_in_via_google
       allow(Analytics).to receive(:capture)
@@ -561,6 +587,7 @@ RSpec.describe "Memories", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Editar memória")
+      expect(response.body).not_to include("A data começa em hoje")
       expect(response.body).to include(%(value="Viagem a Pirenópolis"))
       expect(response.body).to include(%(value="Pirenópolis"))
       expect(response.body).to include(%(value="2026-07-12"))
